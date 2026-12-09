@@ -109,7 +109,7 @@ Public monocular depth models are trained on photographs. They fail on anime in 
 1. **Layer decomposition** (See-through, Apache-2.0) gives us per-part layers with inferred draw order → a depth *ordering* signal.
 2. **Synthetic 2.5D renders**: take decomposed layers, place them at known depths in Blender, move a camera, render with a real Z-buffer. Now we have exact per-pixel depth for anime-styled images, for free, at unlimited scale.
 
-Train a small temporal depth model (≈25 M trainable params) on those pairs. This is the one place where "train your own model" is both necessary and possible on this hardware.
+Train a small temporal depth model (≈16 M trainable params on a frozen DINOv2-S trunk) on those pairs. This is the one place where "train your own model" is both necessary and possible on this hardware.
 
 ---
 

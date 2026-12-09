@@ -6,6 +6,28 @@ Alphabetical. Cross-references in brackets.
 
 ---
 
+## Production terms first (the ones people misuse)
+
+**Genga (原画)**
+The key animation drawing — the pose that defines the action. In this project, "keyframe" means the generated equivalent of a genga. `06_INGEST_PIPELINE.md` §6.4
+
+**Douga (動画)**
+The in-between drawings that fill between genga. The thing this project *does not* generate per-frame; it is replaced by warping + interpolation.
+
+**Sakuga (作画)**
+An animation highlight — a passage where the drawing quality and motion deliberately exceed the surrounding scene. Usually hand-keyed by a specialist. The project cannot reproduce sakuga and does not try; it aims for consistent, well-timed acting instead.
+
+**E-conte (絵コンテ) / storyboard**
+The drawn shot plan: framing, camera, dialogue, duration. The human-authored ancestor of the beat sheet and shot list in `13_DIRECTOR.md`.
+
+**Layout (レイアウト)**
+The drawing that fixes camera, character positions and background perspective for a shot — effectively a hand-drawn version of the layer plan in `10_WORLD_3D.md`.
+
+**On twos / on threes**
+See the main entry under O.
+
+---
+
 ## A
 
 **Adapter (LoRA / DoRA / IP-Adapter)**

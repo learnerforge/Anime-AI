@@ -186,7 +186,7 @@ optim:
 
 val:
   every: 1000 steps
-  metrics: [delta1, ordinal_acc, temporal_warp, edge_f])
+  metrics: [delta1, ordinal_acc, temporal_warp, edge_f1]
 ```
 
 ### Wall-clock estimate

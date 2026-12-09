@@ -1,1 +1,64 @@
-# Anime-AI
+# Anime-AI → ANIME-MIND
+
+A local, emotion-first anime production engine documented in full. Nothing here is a web demo or a prompt wrapper: it is a specification for building a **2.5D layered animation pipeline** that runs on a 6 GB laptop GPU and treats performance, restraint and direction as the actual product.
+
+**The whole design lives in [`project/`](project/README.md).**
+
+---
+
+## Start here
+
+| If you want to… | Read |
+|---|---|
+| Understand the idea in 10 minutes | [`project/README.md`](project/README.md) |
+| Know whether it is possible on this hardware | [`project/02_FEASIBILITY.md`](project/02_FEASIBILITY.md) |
+| See every hard problem, ranked | [`project/03_PROBLEMS.md`](project/03_PROBLEMS.md) |
+| See what the first output will look like | [`project/18_FIRST_OUTPUT.md`](project/18_FIRST_OUTPUT.md) |
+| Start building next week | [`project/17_ROADMAP.md`](project/17_ROADMAP.md) + [`project/21_TOOLING.md`](project/21_TOOLING.md) |
+
+## The 24-document set
+
+```
+project/
+├── README.md              index, thesis, ten rules, measured machine
+├── 01_VISION.md           scope: emotional drama only; success ladder
+├── 02_FEASIBILITY.md      6 GB VRAM budget, throughput, storage, verdicts
+├── 03_PROBLEMS.md         24 problems (P1–P24) with severity and mitigations
+├── 04_ARCHITECTURE.md     9 modules, data contracts, inverse-rendering loop
+├── 05_DATA_STRATEGY.md    provenance tiers A/B/C, pilot corpus, synthetic data
+├── 06_INGEST_PIPELINE.md  ffmpeg, shot detection, keys, demucs, whisper, QC
+├── 07_ANNOTATION_SCHEMA.md  JSON for shots, layers, emotion events, curves
+├── 08_EMOTION_MODEL.md    intensity/suppression/leakage, cue vocabulary, critic
+├── 09_DEPTH_MODEL.md      TOON-DEPTH: synthetic GT, DINOv2+DPT, ordinal loss
+├── 10_WORLD_3D.md         2.5D layers, parallax camera, fog/dust/light maths
+├── 11_CHARACTER_SYSTEM.md identity gate, expression bank, LoRA, 3D proxy
+├── 12_GENERATION.md       model ladder and settings that fit in 6 GB
+├── 13_DIRECTOR.md         beats → shot grammar → critique → diagnosed retake
+├── 14_AUDIO.md            TTS, prosody, lip shapes, music dropout, mix
+├── 15_TRAINING.md         what we train vs borrow; configs and wall-clock
+├── 16_EVALUATION.md       E1–E18 metrics, boil test, restraint test, rubric
+├── 17_ROADMAP.md          P0–P8 phases with gates and kill branches
+├── 18_FIRST_OUTPUT.md     the 28-second v0.1 and its expected flaws
+├── 19_RISKS.md            R1–R28 register, kill criteria, review cadence
+├── 20_LEGAL_ETHICS.md     licences, likeness, disclosure, industry impact
+├── 21_TOOLING.md          Windows setup, downloads, disk budget, smoke tests
+├── 22_BUDGET.md           money, GPU-hours, human hours per finished minute
+├── 23_GLOSSARY.md         genga, sakuga, ma, on twos, 2.5D, leakage
+└── 24_BIBLIOGRAPHY.md     papers, datasets, tools — and where they fail
+```
+
+## The bet, in one line
+
+Anime is layered, deliberately under-animated and carried by timing. So: reconstruct shots as **layers + depth + camera + emotion curves**, generate 8–12 key drawings, warp them in 2.5D, interpolate to 24 fps, and compute fog and light analytically — instead of diffusing every frame on a card that cannot afford it.
+
+## Status
+
+| Item | State |
+|---|---|
+| Documentation | complete (24 docs) |
+| Code | not started |
+| Data | not collected |
+| Models | none trained |
+| Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 319 GB free on E: |
+
+The docs are the plan. Nothing here claims a film has been made.

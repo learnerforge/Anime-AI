@@ -18,7 +18,7 @@ All figures are estimates for the measured target machine (RTX 3050 Laptop 6 GB,
 
 **The project can start today for zero money.** That is worth stating plainly, because the biggest failure mode is waiting for hardware.
 
-### Tier 1 — spend now (recommended, ~$60–150)
+### Tier 1 — spend now (recommended, ~$70–105)
 
 | Item | Why | Cost |
 |---|---|---|

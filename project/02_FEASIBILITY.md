@@ -91,7 +91,7 @@ Assumptions stated so you can correct them after your first benchmark run. All a
 | ACE-Step 1.5, 30 s music cue | 20–60 s | INT8, LM off |
 | IndexTTS-2, 20 s line | 3–8 s | AR + diffusion vocoder |
 
-**The critical number:** a video-diffusion model costs 8–70 minutes per 2–5 seconds of footage. A keyframe+2.5D pipeline costs **~4–8 minutes of GPU for a 12-second shot** at 640×360 (≈30 keys × 5 s, plus upscale and interpolate). That is a 15–40× difference. This is why `01_VISION.md` bets on layered keyframes.
+**The critical number:** a video-diffusion model costs 8–70 minutes per 2–5 seconds of footage. A keyframe+2.5D pipeline costs **~4–8 minutes of raw GPU compute for a 12-second shot** at 640×360 (≈30 keys, plus interpolation, upscale and composite) — roughly **20 minutes wall-clock including retakes and review**. That is still a 15–40× difference per second of footage, and the artefact difference (no boil) matters more than the speed. This is why `01_VISION.md` bets on layered keyframes.
 
 ### Training
 
@@ -99,13 +99,13 @@ Assumptions stated so you can correct them after your first benchmark run. All a
 |---|---|---|---|
 | SD1.5 character LoRA, rank 16 | 1.5 M | 512², bs1, grad-ckpt, cached latents | 35–60 min / 1.5k steps |
 | SDXL character LoRA, rank 16 | 3 M | 640², bs1, 8-bit Adam, block-swap | 2–4 h / 1.2k steps |
-| Anime depth model (DINOv2-S + DPT-S + temporal) | ~25 M | 512×288, bs4, AMP | 6–14 h / 40k steps |
-| Emotion critic (ViT-B/16) | 86 M | 224², bs32, AMP | 3–6 h / 8k steps |
+| Anime depth model (DINOv2-S frozen + DPT + temporal) | ~16 M trainable | 512×288, bs4, AMP | 7–12 h / 40k steps |
+| Emotion critic (frozen ViT-B/16 + temporal + heads) | ~25 M trainable (86 M total) | 224², bs8 clips, AMP | 3–6 h / 8k steps |
 | Preference/reward head (CLIP-L or ViT-L features frozen) | ~5 M | 224², pairs | 2–5 h |
 | Full SDXL UNet fine-tune | 2.6 B | — | **Not on this machine** |
 | Video diffusion fine-tune | 5–19 B | — | **Not on this machine** |
 
-**Design consequence:** "training your own model" here means *depth model, emotion critic, identity adapters, and a preference head* — all in the 5–90 M trainable-parameter range. Anything billion-parameter is inference-only or rented. `15_TRAINING.md` gives the exact recipes.
+**Design consequence:** "training your own model" here means *depth model, emotion critic, identity adapters, and a preference head* — all in the 5–25 M trainable-parameter range (frozen backbones). Anything billion-parameter is inference-only or rented. `15_TRAINING.md` gives the exact recipes.
 
 ## 2.4 Storage math
 
@@ -160,7 +160,7 @@ Cloud comparison (verify prices at use): renting a 4090 for the 300 GPU-hours co
 ### Feasible now, on this laptop
 
 - Ingesting and structuring anime (shots, frames, audio, dialogue, characters, layers) at 40–100 h of footage per week.
-- Training the **anime depth model** (25 M params) — this is the strongest "own model" deliverable on 6 GB.
+- Training the **anime depth model** (~16 M trainable) — this is the strongest "own model" deliverable on 6 GB.
 - Training a **character LoRA** per identity and an **emotion critic**.
 - 2.5D reconstruction, parallax camera, fog/dust compositing.
 - 12-second shots at 640×360 → 720p, 24 fps, with stable identity.
