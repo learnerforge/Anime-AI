@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# generated artefacts stay out of the repo; models live in E:\am
+out/
+*.mp4
+*.png
+*.jpg
+!docs/**/*.png

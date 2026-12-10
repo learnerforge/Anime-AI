@@ -14,9 +14,10 @@ A local, emotion-first anime production engine documented in full. Nothing here 
 | Know whether it is possible on this hardware | [`project/02_FEASIBILITY.md`](project/02_FEASIBILITY.md) |
 | See every hard problem, ranked | [`project/03_PROBLEMS.md`](project/03_PROBLEMS.md) |
 | See what the first output will look like | [`project/18_FIRST_OUTPUT.md`](project/18_FIRST_OUTPUT.md) |
+| Run the thing that already works | [`engine/README.md`](engine/README.md) + [`project/25_BUILD_LOG.md`](project/25_BUILD_LOG.md) |
 | Start building next week | [`project/17_ROADMAP.md`](project/17_ROADMAP.md) + [`project/21_TOOLING.md`](project/21_TOOLING.md) |
 
-## The 24-document set
+## The 25-document set
 
 ```
 project/
@@ -45,6 +46,7 @@ project/
 ├── 22_BUDGET.md           money, GPU-hours, human hours per finished minute
 ├── 23_GLOSSARY.md         genga, sakuga, ma, on twos, 2.5D, leakage
 └── 24_BIBLIOGRAPHY.md     papers, datasets, tools — and where they fail
+    (25_BUILD_LOG.md sits alongside: what was really built and measured)
 ```
 
 ## The bet, in one line
@@ -55,10 +57,10 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 
 | Item | State |
 |---|---|
-| Documentation | complete (24 docs) |
-| Code | not started |
-| Data | not collected |
-| Models | none trained |
-| Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 319 GB free on E: |
+| Documentation | complete (25 docs) |
+| Code | **working** in [`engine/`](engine/README.md) — keyframe → depth → parallax → MP4 |
+| Data | reference stills only |
+| Models | 3 pre-trained ONNX models in use; none trained |
+| Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
-The docs are the plan. Nothing here claims a film has been made.
+The docs are the plan. `engine/` is the part that runs, and `project/25_BUILD_LOG.md` records what it actually does: one generated anime keyframe becomes an 8-second moving shot in ~75 seconds, at $0, with no PyTorch and no cloud. Nothing here claims a film has been made.

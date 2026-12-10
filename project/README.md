@@ -11,12 +11,14 @@ Documentation set v0.1 — written 2026-12-10 against the machine it has to run 
 | Item | State |
 |---|---|
 | Documentation | Complete (this folder) |
-| Code | Not started |
-| Data | Not collected |
-| Models | None trained |
-| Hardware | RTX 3050 Laptop, 6 GB VRAM, 20 threads, 383 GB free |
+| Code | Working runtime in `engine/` — see `25_BUILD_LOG.md` |
+| Data | Reference stills only |
+| Models | 3 pre-trained ONNX models in use; none trained |
+| Hardware | RTX 3050 Laptop, 6 GB VRAM, 20 threads, 316 GB free on E: |
 
 This folder is the **specification**, not a claim of implementation. Every number in it is either measured on this machine, taken from a published source (see `24_BIBLIOGRAPHY.md`), or explicitly labelled as an estimate.
+
+**`25_BUILD_LOG.md` is the exception**: it is a record of what was actually installed, run and measured, including the failures. Where it contradicts an earlier document, it is correct.
 
 ---
 
@@ -72,12 +74,13 @@ Anime is not "video with a filter on it". It is a **layered, deliberately under-
 | `22_BUDGET.md` | Cost of upgrades, cloud rental, unit economics per minute of film. |
 | `23_GLOSSARY.md` | Sakuga, genga, ma, on twos, 2.5D, and the rest. |
 | `24_BIBLIOGRAPHY.md` | Every paper, dataset and tool referenced, with links. |
+| `25_BUILD_LOG.md` | What was really built and measured: versions, timings, bugs, revised plan. |
 
 ---
 
 ## Suggested reading orders
 
-**If you are the person building this:** `02` → `03` → `04` → `09` → `12` → `15` → `17`.
+**If you are the person building this:** `25` → `02` → `03` → `04` → `09` → `12` → `15` → `17`.
 
 **If you want to know whether the plan is sane:** `02` → `03` → `18` → `19` → `22`.
 

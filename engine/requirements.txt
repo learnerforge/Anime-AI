@@ -1,0 +1,14 @@
+# Runtime dependencies — measured on the build machine 2026-12-10.
+#
+# PyTorch is deliberately absent: Smart App Control on the target machine
+# blocks torch's unsigned DLLs (WinError 4551). Everything runs on ONNX
+# Runtime, whose DLLs are Microsoft-signed.
+#
+# onnxruntime-directml replaces onnxruntime; do not install both.
+numpy==2.4.6
+opencv-python-headless==5.1.0.95
+onnxruntime-directml==1.24.4
+onnx==1.23.2
+pillow==13.0.0
+
+# FFmpeg 9.1 (full build) must be on PATH; it is not a Python package.
