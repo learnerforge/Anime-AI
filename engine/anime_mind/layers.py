@@ -24,6 +24,7 @@ class Layer:
     alpha: np.ndarray      # float32 0..1, HxW
     nearness: float        # mean relative nearness: 0 = farthest, 1 = camera
     order: int             # 0 = farthest, drawn first
+    depth: np.ndarray | None = None   # per-pixel nearness, valid where alpha > 0
 
 
 def _soft_mask(cond: np.ndarray, feather: int) -> np.ndarray:
@@ -72,6 +73,25 @@ def _edges(nearness: np.ndarray, n: int) -> list[float]:
     return out
 
 
+def _layer_depth(d: np.ndarray, cond: np.ndarray, feather: int,
+                 fallback: float) -> np.ndarray:
+    """Per-pixel nearness for one band, extended smoothly over the feather.
+
+    A normalised blur of (d * mask) keeps the depth grade continuous across the
+    soft edge. Without it the fog would jump at the boundary between two
+    plates -- the visible hairline this exists to remove.
+    """
+    f = max(3, feather | 1)
+    num = cv2.GaussianBlur((d * cond).astype(np.float32), (f, f), 0)
+    den = cv2.GaussianBlur(cond.astype(np.float32), (f, f), 0)
+    den = np.maximum(den, 1e-3)
+    out = num / den
+    out[~cond] = fallback
+    # blend back toward the smooth field where the mask is thin
+    w = np.clip(den * 3.0, 0.0, 1.0)
+    return (out * w + fallback * (1.0 - w)).astype(np.float32)
+
+
 def split_layers(rgb: np.ndarray, nearness: np.ndarray, n: int = 4,
                  feather: int | None = None) -> list[Layer]:
     """Band-split by nearness. Fewer bands than requested is normal for
@@ -92,20 +112,24 @@ def split_layers(rgb: np.ndarray, nearness: np.ndarray, n: int = 4,
         if cond.sum() < 0.001 * d.size:
             continue
         alpha = _soft_mask(cond, feather)
+        med = float(np.median(d[cond]))
         layers.append(Layer(
             name="back" if i == 0 else ("near" if i == k - 1 else f"mid{i}"),
             rgb=_fill_holes(rgb, alpha),
             alpha=alpha,
-            nearness=float(np.median(d[cond])),
+            nearness=med,
             order=i,            # ascending nearness == farthest drawn first
+            depth=_layer_depth(d, cond, feather, med),
         ))
     if not layers:  # degenerate depth map: one opaque plate
-        return [Layer("plane", rgb, np.ones((h, w), np.float32), 0.5, 0)]
+        return [Layer("plane", rgb, np.ones((h, w), np.float32), 0.5, 0,
+                      np.full((h, w), 0.5, np.float32))]
 
     # The farthest plate doubles as the opaque backplate: full coverage, so the
     # compositor never has to invent pixels per frame.
     back = min(layers, key=lambda l: l.order)
     back.alpha = np.ones((h, w), np.float32)
+    back.depth = d.copy()
     layers.sort(key=lambda l: l.order)
     return layers
 

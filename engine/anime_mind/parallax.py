@@ -67,7 +67,7 @@ def required_margin(keys: list[CameraKey], hw: tuple[int, int]) -> int:
 
 
 class PlateRenderer:
-    """Pre-padded plates, one 4-channel warp each, cropped to the frame."""
+    """Pre-padded plates, one warp each for colour, alpha and depth."""
 
     def __init__(self, layers, margin: int, gamma: float = 1.4):
         self.layers = sorted(layers, key=lambda l: l.order)
@@ -77,18 +77,26 @@ class PlateRenderer:
         self.canvas = (self.w + 2 * self.m, self.h + 2 * self.m)
         self.pads_rgb: list[np.ndarray] = []
         self.pads_a: list[np.ndarray] = []
+        self.pads_d: list[np.ndarray] = []
         self.weight: list[float] = []
-        for l in self.layers:
+        for i, l in enumerate(self.layers):
             r = np.ascontiguousarray(l.rgb, dtype=np.float32)
             a = np.ascontiguousarray(np.clip(l.alpha, 0, 1), dtype=np.float32)
+            if l.depth is not None:
+                dep = np.ascontiguousarray(l.depth, dtype=np.float32)
+            else:
+                dep = np.full((self.h, self.w), l.nearness, np.float32)
             self.pads_rgb.append(cv2.copyMakeBorder(
                 r, self.m, self.m, self.m, self.m, cv2.BORDER_REFLECT_101))
             self.pads_a.append(cv2.copyMakeBorder(
                 a, self.m, self.m, self.m, self.m, cv2.BORDER_REFLECT_101))
+            self.pads_d.append(cv2.copyMakeBorder(
+                dep, self.m, self.m, self.m, self.m, cv2.BORDER_REFLECT_101))
             self.weight.append(float(np.clip(l.nearness, 0, 1) ** self.gamma))
         self.centre = (self.w / 2.0 + self.m, self.h / 2.0 + self.m)
 
-    def warp(self, i: int, cam: CameraKey) -> tuple[np.ndarray, np.ndarray]:
+    def warp(self, i: int, cam: CameraKey, with_depth: bool = False):
+        """Warp plate i into the frame. Returns (rgb, alpha[, depth])."""
         p = self.weight[i]
         s = 1.0 + cam.zoom * p
         M = cv2.getRotationMatrix2D(self.centre, cam.roll, s)
@@ -99,8 +107,13 @@ class PlateRenderer:
                              borderMode=cv2.BORDER_REFLECT_101)
         a = cv2.warpAffine(self.pads_a[i], M, self.canvas, flags=cv2.INTER_LINEAR,
                            borderMode=cv2.BORDER_REFLECT_101)
-        return np.ascontiguousarray(rgb[m:m + h, m:m + w]), \
-            np.ascontiguousarray(a[m:m + h, m:m + w])
+        out = (np.ascontiguousarray(rgb[m:m + h, m:m + w]),
+               np.ascontiguousarray(a[m:m + h, m:m + w]))
+        if not with_depth:
+            return out
+        dep = cv2.warpAffine(self.pads_d[i], M, self.canvas, flags=cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REFLECT_101)
+        return out + (np.ascontiguousarray(dep[m:m + h, m:m + w]),)
 
 
 def disocclusion_fraction(before: np.ndarray, after: np.ndarray) -> float:

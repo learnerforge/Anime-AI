@@ -86,6 +86,14 @@ class SD15:
             raise ValueError("only ddim is implemented")
         sch = DDIM(steps)
         w, h = (size, size) if isinstance(size, int) else (int(size[0]), int(size[1]))
+        # The UNet downsamples 3x by 2, so anything not a multiple of 64 lands on
+        # an odd spatial dimension and DirectML fails deep in the graph with
+        # "The parameter is incorrect" -- an unrelated-looking error at a
+        # Concat node. 768x432 looks like a sane 16:9 choice and is a trap.
+        if w % 64 or h % 64:
+            raise ValueError(
+                f"size must be a multiple of 64 in both axes (got {w}x{h}); "
+                f"try {w // 64 * 64}x{h // 64 * 64}")
         lat_h, lat_w = h // 8, w // 8
         # 512x512 is 4096 attention tokens. Past that, batch-2 CFG overruns the
         # 6 GB card's attention buffers, so run the two branches in turn.

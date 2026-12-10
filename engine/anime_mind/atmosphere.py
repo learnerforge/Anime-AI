@@ -76,6 +76,36 @@ def fog_inplace(rgb: np.ndarray, nearness: float, beta: float,
     return rgb
 
 
+def fog_field_inplace(rgb: np.ndarray, nearness: np.ndarray, beta: float,
+                      color=(0.80, 0.82, 0.88), near_m: float = 0.8,
+                      far_m: float = 18.0) -> np.ndarray:
+    """Per-pixel aerial perspective from the composited depth field.
+
+    out = C + T*(rgb - C) with T = exp(-beta*d). Applying fog per *plate* used
+    one scalar transmittance per layer, so the boundary between two plates was
+    a visible hairline; this uses the depth of the visible surface instead, and
+    as a bonus a receding field fades with distance inside a single plate.
+    """
+    if beta <= 0:
+        return rgb
+    h, w = rgb.shape[:2]
+    t1 = scratch(h, w, 1, slot=5)          # d, then T
+    np.subtract(1.0, nearness, out=t1[..., 0])
+    t1 *= (far_m - near_m)
+    t1 += near_m
+    t1 *= -beta
+    np.exp(t1, out=t1)
+    t3 = scratch(h, w, 3, slot=6)
+    t3[..., 0] = t1[..., 0]
+    t3[..., 1] = t1[..., 0]
+    t3[..., 2] = t1[..., 0]
+    c3 = flat(h, w, color)
+    cv2.subtract(rgb, c3, dst=rgb)
+    cv2.multiply(rgb, t3, dst=rgb)
+    cv2.add(rgb, c3, dst=rgb)
+    return rgb
+
+
 # ------------------------------------------------------------------------- dust
 
 def dust_inplace(rgb: np.ndarray, t: float, count: int = 90, seed: int = 7,
