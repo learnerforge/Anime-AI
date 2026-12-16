@@ -51,16 +51,17 @@ project/
 
 ## The bet, in one line
 
-Anime is layered, deliberately under-animated and carried by timing. So: reconstruct shots as **layers + depth + camera + emotion curves**, generate 8–12 key drawings, warp them in 2.5D, interpolate to 24 fps, and compute fog and light analytically — instead of diffusing every frame on a card that cannot afford it.
+Anime is layered, deliberately under-animated and carried by timing. So: reconstruct shots as **layers + depth + camera + emotion curves**, generate 8–12 key drawings, warp them in 2.5D, deliver 24 unique frames from a procedural camera, and compute fog and light analytically — instead of diffusing every frame on a card that cannot afford it.
 
 ## Status
 
 | Item | State |
 |---|---|
 | Documentation | complete (25 docs) |
-| Code | **working** in [`engine/`](engine/README.md) — keyframe → depth → parallax → MP4 |
-| Data | reference stills only |
-| Models | 3 pre-trained ONNX models in use; none trained |
+| Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → parallax → edited scene → MP4 |
+| Data | 4 generated keys, 2 reference stills |
+| Models | 5 pre-trained ONNX models in use; none trained |
+| Tests | 34 regression checks, no GPU needed (`engine/tools/selftest.py`) |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
-The docs are the plan. `engine/` is the part that runs, and `project/25_BUILD_LOG.md` records what it actually does: one generated anime keyframe becomes an 8-second moving shot in ~75 seconds, at $0, with no PyTorch and no cloud. Nothing here claims a film has been made.
+The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, cut into a 19.5-second scene with dips, in 63 seconds of compute, at $0, with no PyTorch and no cloud. Nothing here claims a film has been made.

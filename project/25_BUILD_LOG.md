@@ -215,9 +215,9 @@ The fix is `clip_bpe.py`, a direct implementation of CLIP byte-level BPE. It rep
 |---|---|---|
 | Band split is not semantic | **High** | A character crossing a depth band is cut in half and the halves move differently. This is the known failure in `09_DEPTH_MODEL.md`, and it is now observed, not theoretical. |
 | Disocclusion smear | Medium | Where a thin object moves off its footprint there is no data behind it. Blur-fill turns a hard streak into a soft haze; it does not create the truth. Keeps camera translation ≤1.5% of frame width. |
-| Native resolution 512–768 px | **High** | Delivery is 1280×720. Without an upscaler, the shot is soft. |
-| No temporal interpolation | Medium | Frames are duplicated to reach 24 fps ("on twos"). That is stylistically correct for anime, but real in-between motion needs RIFE. |
-| One key per shot | High | The whole point of the design is 8–12 keys per shot with camera moves *between* them. That is untested. |
+| Native resolution 512–768 px | resolved | Was the biggest ceiling. Real-ESRGAN x4 → cover-crop to 1280×720 costs 2–6 s per key (§13.1), not per frame. |
+| No temporal interpolation | resolved differently | Duplication was replaced by rendering 24 unique frames from a procedural camera, which is both cheaper and smoother; RIFE is kept for key-to-key in-betweens (§13.4). |
+| One key per shot | resolved | The scene renderer takes an edit list of shots, durations and transitions (§13.2). |
 | Hands, faces at low steps | Medium | 12-step faces are mush; 30-step faces are small and mostly turn away acceptably. Hands fail as expected for SD1.5. |
 | int8 quality unknown vs fp16 | Low | No fp16 UNet available in this export; the int8 one measurably predicts noise correctly, but quantisation artefacts in fine line-art have not been compared. |
 | No training possible | **High** | Smart App Control. See §1. |
@@ -231,8 +231,9 @@ These supersede the stated approach in the referenced documents until those docu
 1. **Runtime is ONNX Runtime + DirectML, not PyTorch** (`21_TOOLING.md`, `15_TRAINING.md`). Any recipe that begins `import torch` does not run here.
 2. **Depth model: use Depth Anything V2 Small as-is** (`09_DEPTH_MODEL.md`), because training the 16 M-parameter anime depth model requires torch. The evaluation targets in that document still stand as targets.
 3. **Generation: SD1.5-class int8 ONNX at 512–768 px, 28–32 steps** (`12_GENERATION.md`), not the 6 GB fp16 ladder. Measured: 0.035 s per step per megapixel of latent, roughly.
-4. **The 2.5D composite is cheap** (`10_WORLD_3D.md`): 0.037 s/frame at 768×512 against a documented assumption of GPU-bound rendering. Rendering is no longer anywhere near the bottleneck; keyframe generation and motion are.
-5. **Layer decomposition must become semantic** before multi-key shots (`11_CHARACTER_SYSTEM.md` ranks this fourth; it should be first).
+4. **The 2.5D composite is cheap** (`10_WORLD_3D.md`): 0.08–0.11 s/frame at 1280×720 against a documented assumption of GPU-bound rendering. Rendering is no longer anywhere near the bottleneck; keyframe generation and motion are.
+5. **Layer decomposition must become semantic** before multi-key shots (`11_CHARACTER_SYSTEM.md` ranks this fourth; it should be first). Still the top defect after the second build — see §13.7.
+6. **Fog is a per-pixel function of the composited depth field**, not a per-plate scalar (`10_WORLD_3D.md`). The scalar version leaves a hairline at every plate boundary.
 
 ---
 
@@ -240,17 +241,18 @@ These supersede the stated approach in the referenced documents until those docu
 
 Each item is chosen because it is $0, runs on this machine, and unblocks something measurable.
 
-| # | Next step | Why it is next | Cost |
-|---|---|---|---|
-| 1 | Anime upscaler (Real-ESRGAN / `anime` weights, ONNX) 768→1536 then downscale to 720p | Removes the biggest quality ceiling at one fixed cost per key, not per frame | $0 |
-| 2 | RIFE (ONNX) for 12→24 fps true in-betweens | Turns duplicated frames into motion; also lets keys be sparser | $0 |
-| 3 | Multi-key shot: 3–4 keys per shot, cross-warped with camera continuity | This is the actual thesis; one key proves nothing about a sequence | $0 |
-| 4 | Semantic layer masks (sky / ground / character / props) via a segmentation ONNX model | Fixes the band-split cut-through, the highest-severity defect | $0 |
-| 5 | Shot-level QC: disocclusion fraction, temporal flicker, CLIP-style prompt adherence | `16_EVALUATION.md`'s loop needs a numeric gate before retakes are automatic | $0 |
-| 6 | Character identity: fixed seed + prompt template first, adapter second | Cheapest continuity win; adapters need torch or ONNX exports | $0 |
-| 7 | Turn Smart App Control off **or** obtain admin, then revisit training | Unlocks `15_TRAINING.md` in full | admin |
+| # | Next step | Why it is next | Cost | Status |
+|---|---|---|---|---|
+| 1 | Anime upscaler (Real-ESRGAN / `anime` weights, ONNX) 768→1536 then downscale to 720p | Removes the biggest quality ceiling at one fixed cost per key, not per frame | $0 | **done** |
+| 2 | RIFE (ONNX) for 12→24 fps true in-betweens | Turns duplicated frames into motion; also lets keys be sparser | $0 | built, **not used** |
+| 3 | Multi-key shot: 3–4 keys per shot, cross-warped with camera continuity | This is the actual thesis; one key proves nothing about a sequence | $0 | **done** (§13) |
+| 4 | Semantic layer masks (sky / ground / character / props) via a segmentation ONNX model | Fixes the band-split cut-through, the highest-severity defect | $0 | next |
+| 5 | Shot-level QC: disocclusion fraction, temporal flicker, CLIP-style prompt adherence | `16_EVALUATION.md`'s loop needs a numeric gate before retakes are automatic | $0 | next |
+| 6 | Character identity: fixed seed + prompt template first, adapter second | Cheapest continuity win; adapters need torch or ONNX exports | $0 | next |
+| 7 | Turn Smart App Control off **or** obtain admin, then revisit training | Unlocks `15_TRAINING.md` in full | admin | blocked |
 
-Items 1–3 are the difference between "a demo" and "a pipeline", and all three are download-and-glue work.
+Items 1–3 were the difference between "a demo" and "a pipeline"; all three are now measured. RIFE turned out to be unnecessary for procedural camera moves — see §13.4.
+
 
 ---
 
@@ -287,3 +289,129 @@ E:\am\.venv\Scripts\python.exe engine\demo_still.py --image key.png --out E:\am\
 ```
 
 Timings on this machine: model download ~3 min at 11 MB/s, then 75 s per shot as in §6.
+
+---
+
+## 13. Addendum — the second build (same day)
+
+Everything above still holds. This section records what was added after the
+first single-shot demo, because "one moving still" is not a pipeline and the
+gap between them was mostly editorial, not technical.
+
+### 13.1 What a shot actually costs now
+
+Delivery is **1280×720 at 24 unique fps**. No frame duplication: the camera is
+procedural, so every frame is genuinely new, and rendering one costs less than
+duplicating it.
+
+| Stage | Time | Note |
+|---|---|---|
+| Keyframe, 768×448, 26 steps | 43–62 s | split-CFG, 1.6–2.4 s/step |
+| Real-ESRGAN x4 → cover-crop to 1280×720 | 2.0–6.0 s | tiled at 256 px, reflection-padded |
+| Depth | 0.34–0.66 s | 518×924 net input |
+| Plate split (+ per-pixel depth field) | 0.42–0.78 s | 2–5 plates produced |
+| Composite | 0.08–0.11 s/frame | all atmosphere passes included |
+
+One 5-second 720p shot: **2.4 s to build, 11.4 s to render** (12.7 fps of
+render). Four shots plus editing: 13.1 s to build, 50.5 s to render.
+
+### 13.2 A scene, not a shot
+
+`anime_mind/scene.py` renders an edit list. The important finding is that the
+*edit* was the missing organ:
+
+- **Shot length is the emotion.** 5.0 s of fields, 4.5 s of station, 4.5 s of
+  classroom, 5.5 s of rooftop reads calm; the same four keys at 1.5 s each read
+  like a trailer.
+- **A dissolve between unrelated scenes is a bug you can see.** The first cut
+  used a 0.8 s dissolve from a field to a train station; at 68 %/32 % it looks
+  like two images fighting, not like time passing. That is not a rendering
+  fault, it is wrong grammar.
+- **A dip through colour is the correct transition** for "time passed" or a
+  memory, and it is far more robust: it never shows two scenes at once. Three
+  transition kinds are now implemented — `cut`, `dissolve`, `dip` — and the
+  compositor is a single convex combination,
+  `frame = Σ wᵢ·shotᵢ + (1 − Σ wᵢ)·dip_colour`, so a dip simply drives the
+  sum to zero and no special-case code path exists.
+
+### 13.3 Per-pixel fog, because per-plate fog draws lines
+
+Fog was one scalar transmittance per plate. The step between two adjacent
+plates — roughly 4/255 on a smooth sky — is a visible hairline, worst exactly
+where a plate edge cuts the sky. Measured, not guessed: it is the vertical line
+that survives in every earlier frame.
+
+Plates now carry a **per-pixel depth field** (a normalised blur of the depth
+band, so it stays continuous across the feather), the field is composited with
+the same `over` operator as colour, and fog is applied once to the depth of the
+visible surface. Consequences:
+
+- plate-boundary hairline: gone;
+- genuine aerial perspective *inside* a single plate, so a receding field fades
+  with distance instead of fading as one flat layer — this is the single
+  biggest visual improvement in the addendum;
+- cost: one extra warp per plate (three images instead of two), and render time
+  actually stayed flat at 0.08–0.11 s/frame because the per-plate fog pass
+  disappeared.
+
+### 13.4 RIFE was built and is not used
+
+RIFE 4.25-lite loads and runs on DirectML: **1.0 s per 768×512 in-between**, so
+~5× the cost of just rendering the frame. Its output was correct (an
+in-between sits between its two endpoints) but it buys nothing here: it exists
+to rescue frame *duplication*, and duplication was abandoned instead. Anime is
+animated on twos, so duplicating is stylistically defensible — but rendering 24
+unique frames from a procedural camera is both cheaper and smoother. RIFE stays
+in the tree for the case it does solve: interpolating between two *drawn* keys,
+which is the mechanism a real in-between would need.
+
+### 13.5 Bugs found in the second build
+
+**13.5.1 Dimensions must be multiples of 64, not 8.** 768×432 is the obvious
+16:9 choice and crashes the UNet deep in `up_blocks.2/Concat` with
+`The parameter is incorrect` — an error that reads like memory pressure or a
+corrupt export. The UNet downsamples three times, so a latent that is not a
+multiple of 8 lands on an odd spatial dimension that DirectML cannot allocate.
+`txt2img` now refuses the call and names a legal size. Use 768×448 and crop.
+
+**13.5.2 The depth field double-counted the backplate.** The first per-pixel fog
+implementation accumulated `Σ coverage·depth` with the backplate weighted at 1.0
+*plus* the nearer plates, so the field exceeded 1.0 wherever plates overlapped;
+`d = 0.8 + 17.2·(1 − n)` then went negative, `exp` inverted, and fog *amplified*
+contrast. The regression test caught it in one run: heavy fog is supposed to
+collapse the frame toward one colour and instead raised its standard deviation
+by 3.5×. The fix is to composite depth with the same `over` operator as colour
+(`N = a·depth + (1 − a)·N`), which is also the physically correct surface depth.
+
+**13.5.3 `engine/tools/sheet.py` exists because the shell eats ffmpeg filters.**
+Quotes are stripped and commas re-split, so `-vf "fps=1/2,scale=...,tile=3x3"`
+fails no matter how it is escaped. Extracting frames via `subprocess` argv and
+tiling in OpenCV removes the whole class of problem, and labels each tile with
+its timestamp.
+
+### 13.6 The regression gate
+
+`engine/tools/selftest.py` — 34 checks, no model files, no GPU, two seconds:
+
+- tokenizer: vocab size, bos/eos ids, the canonical `[49406, 320, 1125, 539,
+  320, 2368, 49407]` for `"a photo of a cat"`, prompt-sensitivity, 77-token pad;
+- DDIM: descending timesteps in range, monotonic alphas, `VAE_SCALE`;
+- layers: backplate opaque, order ascends by nearness, every plate has a
+  finite depth field;
+- scene: dips do not overlap, dissolves do, and `Σweights + background = 1`
+  across 601 samples of every timeline shape;
+- compositor: shape, range, no NaN, fog is a no-op at β=0 and converges on the
+  fog colour when heavy.
+
+It exists because two of the three bugs above were silent.
+
+### 13.7 What is still wrong
+
+| Limitation | Status |
+|---|---|
+| Band split is not semantic | **Unchanged, still the top defect.** The rooftop shot happened to split into exactly two plates — character+ledge vs background — and looks correct for that reason alone. That is luck, not architecture. |
+| Character identity across keys | Unaddressed. Four prompts, four different girls. Environment shots hide it; a scene with a recurring character will not. |
+| Shot-to-shot continuity | None. Each key is independent; there is no camera-direction logic tying a cut together (180° rule, eyeline, screen direction). |
+| Hands, faces at 26 steps | Still the SD1.5 floor. The rooftop key works because the character is seen from behind. |
+| No audio, no lip sync, no timing to dialogue | Out of scope of this log, and the largest remaining unknown in `13_PERFORMANCE.md`. |
+

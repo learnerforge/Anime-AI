@@ -1,0 +1,41 @@
+{
+  "size": [1280, 720],
+  "fps": 24,
+  "transition": {"kind": "cut"},
+  "dip_colour": [0.055, 0.038, 0.042],
+  "layers": 5,
+  "sharpen": 0.35,
+  "fog": 0.02,
+  "dust": 0.25,
+  "grain": 0.014,
+  "tile": 256,
+  "shots": [
+    {
+      "image": "E:/am/work/gen/sc_road.png",
+      "seconds": 5.0,
+      "camera": "pan_right",
+      "amp": 1.0
+    },
+    {
+      "image": "E:/am/work/gen/sc_station.png",
+      "seconds": 4.5,
+      "camera": "drift",
+      "amp": 0.8,
+      "transition": {"kind": "dip", "seconds": 1.4}
+    },
+    {
+      "image": "E:/am/work/gen/sc_classroom.png",
+      "seconds": 4.5,
+      "camera": "push",
+      "amp": 0.5,
+      "transition": {"kind": "cut"}
+    },
+    {
+      "image": "E:/am/work/gen/sc_rooftop.png",
+      "seconds": 5.5,
+      "camera": "tilt",
+      "amp": 0.7,
+      "transition": {"kind": "dip", "seconds": 1.0}
+    }
+  ]
+}
