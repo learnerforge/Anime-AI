@@ -128,15 +128,17 @@ def far_span(disp: np.ndarray, valid: np.ndarray | None = None,
 class Region:
     """One semantic area, with the nearness field it contributed."""
 
-    __slots__ = ("name", "mask", "nearness", "coverage", "confidence")
+    __slots__ = ("name", "mask", "nearness", "coverage", "confidence", "soft")
 
     def __init__(self, name: str, mask: np.ndarray, nearness: float,
-                 coverage: float, confidence: float):
+                 coverage: float, confidence: float,
+                 soft: np.ndarray | None = None):
         self.name = name
         self.mask = mask
         self.nearness = nearness
         self.coverage = coverage
         self.confidence = confidence
+        self.soft = soft        # optional float alpha, used instead of `mask`
 
     def __repr__(self) -> str:
         return (f"Region({self.name!r}, nearness={self.nearness:.3f}, "
@@ -175,10 +177,21 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
     inf = informative(disp)
 
     keep_subject = None
+    soft_subject = None
+    guard = None
     if subject is not None:
         m = np.clip(subject, 0.0, 1.0)
         if 0.015 <= float((m > 0.5).mean()) <= 0.92:
             keep_subject = m > 0.5
+            soft_subject = m
+            # Regions must not stop at the matte's exact edge: thin hair and
+            # anti-aliased rims fall below the threshold on one side only, so
+            # the plate behind keeps a few sharp pixels of the subject and
+            # drags them along. A dilated weak-threshold core removes the rim
+            # without changing the subject plate itself.
+            r = max(3, int(round(min(h, w) / 180)))
+            guard = cv2.dilate((m > 0.1).astype(np.uint8),
+                               np.ones((2 * r + 1, 2 * r + 1), np.uint8)) > 0
 
     comps: list[list] = []          # [name, mask, area, confidence, median]
     counts = np.bincount(labels.reshape(-1).astype(np.int64), minlength=256)
@@ -195,8 +208,8 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
         if counts[k] < min_area * npix:
             continue
         mask = labels == int(k)
-        if keep_subject is not None:
-            mask &= ~keep_subject
+        if guard is not None:
+            mask &= ~guard
         if mask.sum() < min_area * npix:
             continue
         name = names.get(int(k), str(int(k)))
@@ -219,12 +232,12 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
     floor = float(min(floor, floor_cap))
 
     field = np.zeros((h, w), np.float32)
-    entry: list[list] = []          # [nearness, name, mask, confidence, area, parts]
+    entry: list[list] = []   # [nearness, name, mask, confidence, area, parts, soft]
     for name, mask, area, conf, med in comps:
         n = nearness_of(name, conf, med, floor)
         wgt = min(1.0, conf / confidence)
         field[mask] = np.where(inf[mask], wgt * disp[mask] + (1.0 - wgt) * n, n)
-        entry.append([float(field[mask].mean()), name, mask, conf, area, 1])
+        entry.append([float(field[mask].mean()), name, mask, conf, area, 1, None])
 
     if keep_subject is not None:
         mask = keep_subject
@@ -232,7 +245,7 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
         n = float(np.median(disp[mask][inf[mask]])) if conf > 0 else 0.6
         field[mask] = np.where(inf[mask], disp[mask], np.float32(n))
         entry.append([float(field[mask].mean()), "subject", mask, conf,
-                      float(mask.sum()), 1])
+                      float(mask.sum()), 1, soft_subject])
 
     entry.sort(key=lambda e: e[0])
     while len(entry) > max_regions:
@@ -244,7 +257,8 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
         entry[i:i + 2] = [[(a[0] * a[4] + b[0] * b[4]) / area,
                            big[1], a[2] | b[2],
                            (a[3] * a[4] + b[3] * b[4]) / area,
-                           area, a[5] + b[5]]]
+                           area, a[5] + b[5],
+                           a[6] if a[6] is not None else b[6]]]
 
     covered = np.zeros((h, w), bool)
     for e in entry:
@@ -259,5 +273,5 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
     for e in entry:
         name = e[1] if e[5] == 1 else f"{e[1]}+{e[5] - 1}"
         out.append(Region(name=name, mask=e[2], nearness=e[0],
-                          coverage=e[4] / npix, confidence=e[3]))
+                          coverage=e[4] / npix, confidence=e[3], soft=e[6]))
     return out, field
