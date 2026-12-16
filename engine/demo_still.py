@@ -59,6 +59,10 @@ def main() -> int:
     ap.add_argument("--upscale-model", default=None)
     ap.add_argument("--tile", type=int, default=256)
     ap.add_argument("--sharpen", type=float, default=0.35)
+    ap.add_argument("--no-matte", action="store_true",
+                    help="split by depth bands only; a character will be cut")
+    ap.add_argument("--plates", choices=("semantic", "depth"), default="semantic",
+                    help="semantic regions (default) or raw depth bands")
     ap.add_argument("--twos", action="store_true",
                     help="render 12 unique fps and duplicate (half the render cost)")
     a = ap.parse_args()
@@ -69,15 +73,20 @@ def main() -> int:
 
     shot = Shot(a.image, size=size, seconds=a.seconds, camera=a.camera, amp=a.amp,
                 layers=a.layers, upscale=a.upscale, sharpen=a.sharpen,
-                fog=a.fog, dust=a.dust, grain=a.grain, tile=a.tile)
+                fog=a.fog, dust=a.dust, grain=a.grain, tile=a.tile,
+                matte=not a.no_matte, plates=a.plates)
+    from anime_mind.matte import AnimeMatte
     from anime_mind.onnx_depth import DepthEstimator
+    from anime_mind.semantic import SegFormer
     from anime_mind.upscale import RealESRGAN
     providers = ["CPUExecutionProvider"] if a.cpu else None
     depth = DepthEstimator(a.model, providers=providers) if a.model else DepthEstimator(providers=providers)
     up = None
     if a.upscale:
         up = RealESRGAN(a.upscale_model, tile=a.tile)
-    shot.build(depth=depth, up=up)
+    matte = AnimeMatte(providers=providers) if not a.no_matte else None
+    seg = SegFormer(providers=providers) if a.plates == "semantic" else None
+    shot.build(depth=depth, up=up, matte=matte, seg=seg)
 
     h, w = shot.key.shape[:2]
     metrics["frame"] = [w, h]
@@ -86,6 +95,9 @@ def main() -> int:
     cv2.imwrite(os.path.join(a.out, "depth.png"), colourise_depth(shot.depth_disp))
     cv2.imwrite(os.path.join(a.out, "depth_sbs.png"),
                 np.hstack([shot.key, colourise_depth(shot.depth_disp)]))
+    if shot.region_field is not None:
+        cv2.imwrite(os.path.join(a.out, "depth_plates.png"),
+                    colourise_depth(shot.region_field))
     save_layers(shot.plates, os.path.join(a.out, "plates"))
 
     # --- preview at the midpoint -------------------------------------------
@@ -103,7 +115,8 @@ def main() -> int:
 
     write_json(os.path.join(a.out, "metrics.json"), metrics)
     print(json.dumps({k: metrics[k] for k in
-                      ("frame", "key", "depth", "split_s", "plates", "render")
+                      ("frame", "key", "depth", "matte", "seg", "split_s",
+                       "plates", "render")
                       if k in metrics}, indent=2))
     return 0
 

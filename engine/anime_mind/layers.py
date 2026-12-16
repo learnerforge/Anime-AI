@@ -93,9 +93,20 @@ def _layer_depth(d: np.ndarray, cond: np.ndarray, feather: int,
 
 
 def split_layers(rgb: np.ndarray, nearness: np.ndarray, n: int = 4,
-                 feather: int | None = None) -> list[Layer]:
-    """Band-split by nearness. Fewer bands than requested is normal for
-    flat images (sky, gradients)."""
+                 feather: int | None = None,
+                 subject: np.ndarray | None = None) -> list[Layer]:
+    """Split into depth-ordered plates, optionally with an explicit subject.
+
+    Without `subject` this is a pure band split: a character crossing a depth
+    quantile is cut in half and the halves move differently. With a matte, the
+    subject becomes one rigid plate whose nearness is its own median depth, the
+    background is inpainted behind it, and the background bands are computed
+    from the background's depth distribution rather than the whole frame.
+
+    `subject` is an alpha in 0..1 at the same size as `rgb`. Near-empty or
+    near-full mattes fall back to the band split, because a matte that covers
+    nothing, or everything, carries no layer information.
+    """
     if rgb.dtype != np.float32:
         rgb = rgb.astype(np.float32) / 255.0
     h, w = rgb.shape[:2]
@@ -103,33 +114,79 @@ def split_layers(rgb: np.ndarray, nearness: np.ndarray, n: int = 4,
         feather = max(5, (round(min(h, w) / 320) * 2 + 1))
     d = np.clip(nearness.astype(np.float32), 0, 1)
 
-    edges = _edges(d, n)
+    subj = None
+    if subject is not None:
+        m = np.clip(subject.astype(np.float32), 0.0, 1.0)
+        cov = float((m > 0.5).mean())
+        if 0.015 <= cov <= 0.92:
+            subj = m
+
+    if subj is None:
+        return _band_layers(rgb, d, n, feather, bg=None)
+
+    behind = 1.0 - subj
+    # Quantiles from the background only: a subject that is close must not
+    # pull the band edges toward it and collapse the background's bands.
+    visible = d[subj < 0.5]
+    if visible.size < 64:
+        return _band_layers(rgb, d, n, feather, bg=None)
+    bg_layers = _band_layers(rgb, d, n, feather, bg=behind, sample=visible)
+
+    # The subject is one plate at one distance. A full-body figure does not
+    # change distance head to toe, and fogging it per pixel looks wrong.
+    near_subj = float(np.median(d[subj > 0.5]))
+    char = Layer(name="subject", rgb=rgb, alpha=subj, nearness=near_subj,
+                 order=0, depth=np.full((h, w), near_subj, np.float32))
+
+    plates = sorted(bg_layers + [char], key=lambda l: l.nearness)
+    for i, l in enumerate(plates):
+        l.order = i
+    # The farthest plate is the backplate. It must be opaque, including behind
+    # the subject, so the compositor never invents pixels; the subject draws
+    # over it in order.
+    plates[0].alpha = np.ones((h, w), np.float32)
+    plates[0].depth = d.copy()
+    return plates
+
+
+def _band_layers(rgb: np.ndarray, d: np.ndarray, n: int, feather: int,
+                 bg: np.ndarray | None, sample: np.ndarray | None = None) -> list[Layer]:
+    h, w = d.shape
+    edges = _edges(d if sample is None else sample, n)
     k = len(edges) - 1
     layers: list[Layer] = []
+    gate = np.ones((h, w), np.float32) if bg is None else np.clip(bg, 0, 1)
     for i in range(k):
         lo, hi = edges[i], edges[i + 1]
         cond = (d >= lo) & (d <= hi) if i == k - 1 else (d >= lo) & (d < hi)
+        if bg is not None:
+            cond = cond & (bg > 0.5)
         if cond.sum() < 0.001 * d.size:
             continue
         alpha = _soft_mask(cond, feather)
+        if bg is not None:
+            # never draw background over the subject
+            alpha *= gate
         med = float(np.median(d[cond]))
         layers.append(Layer(
             name="back" if i == 0 else ("near" if i == k - 1 else f"mid{i}"),
-            rgb=_fill_holes(rgb, alpha),
+            rgb=_fill_holes(rgb, alpha) if bg is None else rgb.copy(),
             alpha=alpha,
             nearness=med,
-            order=i,            # ascending nearness == farthest drawn first
+            order=i,
             depth=_layer_depth(d, cond, feather, med),
         ))
-    if not layers:  # degenerate depth map: one opaque plate
+    if not layers:
         return [Layer("plane", rgb, np.ones((h, w), np.float32), 0.5, 0,
                       np.full((h, w), 0.5, np.float32))]
-
-    # The farthest plate doubles as the opaque backplate: full coverage, so the
-    # compositor never has to invent pixels per frame.
     back = min(layers, key=lambda l: l.order)
     back.alpha = np.ones((h, w), np.float32)
     back.depth = d.copy()
+    if bg is not None:
+        # one inpainting pass for the whole background plate, not per band
+        filled = _fill_holes(back.rgb, gate)
+        for l in layers:
+            l.rgb = filled
     layers.sort(key=lambda l: l.order)
     return layers
 

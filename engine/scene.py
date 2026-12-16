@@ -13,6 +13,8 @@ authoring decisions, not model outputs. Per-shot "transition" is the transition
       "transition": {"kind": "cut"},
       "dip_colour": [0.045, 0.032, 0.040],
       "layers": 5, "sharpen": 0.35,
+      "plates": "semantic",
+      "matte": true,
       "fog": 0.02, "dust": 0.25, "grain": 0.014,
       "shots": [
         {"image": "key_a.png", "seconds": 5.0, "camera": "pan_right", "amp": 1.0},
@@ -20,6 +22,10 @@ authoring decisions, not model outputs. Per-shot "transition" is the transition
          "transition": {"kind": "dip", "seconds": 1.2}}
       ]
     }
+
+`plates` is "semantic" (separate plates per segmented region, the default) or
+"depth" (raw depth bands). `matte` adds the subject as its own plate; both are
+per-shot overridable.
 
 Every number it prints is measured.
 """
@@ -34,8 +40,10 @@ import time
 if __package__ in (None, ""):  # direct script execution
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+from anime_mind.matte import AnimeMatte
 from anime_mind.onnx_depth import DepthEstimator
 from anime_mind.scene import DEFAULT_DIP, layout, render_scene
+from anime_mind.semantic import SegFormer
 from anime_mind.shot import Shot
 from anime_mind.upscale import RealESRGAN
 
@@ -46,6 +54,9 @@ def main() -> int:
     ap.add_argument("--out", required=True, help="output MP4")
     ap.add_argument("--crf", type=int, default=None)
     ap.add_argument("--no-upscale", action="store_true")
+    ap.add_argument("--no-matte", action="store_true")
+    ap.add_argument("--plates", choices=("semantic", "depth"), default=None,
+                    help="semantic regions (default) or raw depth bands")
     ap.add_argument("--no-encode", action="store_true")
     a = ap.parse_args()
 
@@ -67,6 +78,16 @@ def main() -> int:
     if up:
         print(f"upscaler: {os.path.basename(up.model_path)} on {up.providers[0]}",
               flush=True)
+    do_matte = bool(spec.get("matte", True)) and not a.no_matte
+    matte = AnimeMatte() if do_matte else None
+    if matte:
+        print(f"matte: {os.path.basename(matte.model_path)} on {matte.providers[0]}",
+              flush=True)
+    plates_mode = a.plates or spec.get("plates", "semantic")
+    seg = SegFormer() if plates_mode == "semantic" else None
+    if seg:
+        print(f"seg: {os.path.basename(seg.model_path)} on {seg.providers[0]}",
+              flush=True)
 
     shots: list[Shot] = []
     for d in spec["shots"]:
@@ -81,11 +102,18 @@ def main() -> int:
                  dust=float(d.get("dust", spec.get("dust", 0.25))),
                  grain=float(d.get("grain", spec.get("grain", 0.014))),
                  tile=int(spec.get("tile", 256)),
+                 matte=bool(d.get("matte", do_matte)),
+                 plates=str(d.get("plates", plates_mode)),
                  transition_in=d.get("transition"))
         t = time.time()
-        s.build(depth=depth, up=up)
+        s.build(depth=depth, up=up, matte=matte, seg=seg)
+        m = s.stats.get("matte") or {}
+        segs = (s.stats.get("seg") or {}).get("regions") or []
         print(f"built {os.path.basename(s.image):24} {time.time() - t:5.1f}s  "
-              f"{len(s.plates)} plates  {s.stats['depth']['infer_s']:.2f}s depth",
+              f"{len(s.plates)} plates  {s.stats['depth']['infer_s']:.2f}s depth"
+              + (f"  subject {m['coverage'] * 100:.1f}%" if m.get("used")
+                 else ("  no subject" if m else ""))
+              + (f"  regions [{', '.join(r['name'] for r in segs)}]" if segs else ""),
               flush=True)
         shots.append(s)
 

@@ -8,6 +8,7 @@ shots.
 Cost profile on the build machine (1280x720 delivery, 5 requested layers):
     key -> delivery size      2.6 s   (Real-ESRGAN x4 + cover crop)
     depth                     0.6 s
+    subject matte             0.1 s   (ISNet-anime; skipped if no subject)
     split into plates         0.8 s
     composite                 0.08 s/frame
 """
@@ -21,9 +22,12 @@ import numpy as np
 from .camera import camera_path
 from .image_ops import fit, load_bgr
 from .layers import Layer, split_layers
+from .matte import AnimeMatte
 from .onnx_depth import DepthEstimator
 from .parallax import CameraKey, PlateRenderer, required_margin
+from .plates import split_semantic
 from .render import compose_frame
+from .semantic import SegFormer, regions as semantic_regions
 from .upscale import RealESRGAN, cover
 
 
@@ -60,6 +64,7 @@ class Shot:
                  layers: int = 5, upscale: bool = True, sharpen: float = 0.35,
                  fog: float = 0.02, dust: float = 0.25, grain: float = 0.014,
                  gamma: float = 1.4, tile: int = 256,
+                 matte: bool = True, plates: str = "semantic",
                  transition_in=None):
         self.image = image
         self.size = (int(size[0]), int(size[1]))
@@ -75,18 +80,24 @@ class Shot:
         self.grain = grain
         self.gamma = gamma
         self.tile = tile
+        self.matte = bool(matte)
+        self.plates_mode = str(plates)
         self.key: np.ndarray | None = None
         self.plates: list[Layer] = []
+        self.region_field: np.ndarray | None = None
         self.renderer: PlateRenderer | None = None
         self.keys: list[CameraKey] = []
         self.stats: dict = {"image": str(image), "seconds": self.seconds,
                             "camera": camera, "amp": self.amp,
+                            "matte": self.matte, "plates_mode": self.plates_mode,
                             "transition_in": transition_in}
 
     # ------------------------------------------------------------------ build
     def build(self, depth: DepthEstimator | None = None,
-              up: RealESRGAN | None = None) -> "Shot":
-        """Upscale, estimate depth, split into plates, prepare the renderer."""
+              up: RealESRGAN | None = None,
+              matte: AnimeMatte | None = None,
+              seg: SegFormer | None = None) -> "Shot":
+        """Upscale, estimate depth, matte the subject, split into plates."""
         t0 = time.time()
         if up is None and self.upscale:
             up = RealESRGAN(tile=self.tile)
@@ -107,9 +118,53 @@ class Shot:
         if own_depth:
             del depth
 
+        subject = None
+        if self.matte:
+            t3 = time.time()
+            own_matte = matte is None
+            matte = matte or AnimeMatte()
+            subj = matte(self.key)
+            if own_matte:
+                del matte
+            cov = float((subj > 0.5).mean())
+            # A matte that covers nearly nothing or nearly everything carries no
+            # layer information; splitting on it would only hurt.
+            if 0.015 <= cov <= 0.92:
+                subject = subj
+            self.stats["matte"] = {"coverage": round(cov, 4),
+                                   "used": subject is not None,
+                                   "infer_s": round(time.time() - t3, 3)}
+
         t2 = time.time()
         rgb = cv2.cvtColor(self.key, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
-        self.plates = split_layers(rgb, res.disp, n=self.n_layers)
+        labels = None
+        if self.plates_mode == "semantic":
+            t4 = time.time()
+            own_seg = seg is None
+            seg = seg or SegFormer()
+            labels = seg(self.key)
+            names = seg.labels
+            if own_seg:
+                del seg
+            regs, field = semantic_regions(
+                labels, res.disp, names, subject=subject,
+                max_regions=self.n_layers)
+            self.stats["seg"] = {
+                "infer_s": round(time.time() - t4, 3),
+                "regions": [{"name": r.name, "nearness": round(r.nearness, 4),
+                             "coverage": round(r.coverage, 4),
+                             "confidence": round(r.confidence, 3)}
+                            for r in regs],
+            }
+            if len(regs) >= 2:
+                self.plates = split_semantic(rgb, regs, field)
+                self.region_field = field
+            else:
+                self.stats["seg"]["fallback"] = "too few regions"
+        if not self.plates:
+            self.plates = split_layers(rgb, res.disp, n=self.n_layers,
+                                       subject=subject)
+            self.region_field = res.disp
         h, w = self.key.shape[:2]
         self.keys = camera_path(self.camera, w, self.amp)
         self.renderer = PlateRenderer(self.plates, required_margin(self.keys, (h, w)),
