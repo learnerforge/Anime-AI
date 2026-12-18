@@ -192,6 +192,104 @@ def test_render_smoke() -> None:
           float(np.abs(heavy.mean() - 0.833)) < 0.08, f"mean {heavy.mean():.3f}")
 
 
+# ------------------------------------------------------------------ semantic plates
+def test_semantic_plates() -> None:
+    """Region grouping and the plate stack, on a synthetic label map.
+
+    No model files and no GPU: `regions()` only needs a label map, a depth map
+    and a matte, so the rules that took a full afternoon to get right -- the
+    far-field floor, the character as one plate, the premultiplied key -- can
+    be pinned down here.
+    """
+    import cv2
+    from anime_mind.plates import fill_behind, split_semantic
+    from anime_mind.semantic import nearness_of, regions
+
+    h, w = 96, 160
+    labels = np.zeros((h, w), np.uint8)          # 0 = sky
+    labels[40:96, :] = 1                          # 1 = building
+    labels[70:96, 16:144] = 2                     # 2 = road
+    disp = np.zeros((h, w), np.float32)           # the model clamps the far field
+    disp[70:96, 16:144] = 0.5                     # only the road is measured
+    disp[30:88, 60:100] = 0.9                     # the character is measured
+    names = {0: "sky", 1: "building", 2: "road"}
+    matte = np.zeros((h, w), np.float32)
+    matte[30:88, 60:100] = 1.0
+    matte = cv2.GaussianBlur(matte, (7, 7), 0)
+
+    regs, field = regions(labels, disp, names, subject=matte)
+    by_name = {r.name: r for r in regs}
+    check("semantic: regions found", {"sky", "building", "road", "subject"} <= set(by_name),
+          str(sorted(by_name)))
+    check("semantic: sky is farthest",
+          min(regs, key=lambda r: r.nearness).name == "sky",
+          str([(r.name, round(r.nearness, 3)) for r in regs]))
+    check("semantic: subject is nearest",
+          max(regs, key=lambda r: r.nearness).name == "subject",
+          str([(r.name, round(r.nearness, 3)) for r in regs]))
+    unmeasured = [r.nearness for r in regs if r.confidence < 1e-6]
+    measured = [r.nearness for r in regs if r.confidence >= 0.9]
+    check("semantic: unmeasured cannot leapfrog measured",
+          max(unmeasured) < min(measured),
+          f"unmeasured max {max(unmeasured):.3f} vs measured min {min(measured):.3f}")
+    stack = np.stack([r.mask for r in regs]).sum(0)
+    check("semantic: regions do not overlap", int(stack.max()) <= 1, str(stack.max()))
+    check("semantic: field is in 0..1",
+          float(field.min()) >= 0.0 and float(field.max()) <= 1.0,
+          f"{field.min():.3f}..{field.max():.3f}")
+    for floor in (0.0, 0.25):
+        check(f"semantic: sky ordinal at floor {floor}",
+              nearness_of("sky", 0.0, 0.0, floor) == 0.0, "")
+    check("semantic: class prior keeps tree behind person",
+          nearness_of("tree", 0.0, 0.0, 0.25) < nearness_of("person", 0.0, 0.0, 0.25), "")
+
+    few, _ = regions(labels, disp, names, subject=matte, max_regions=3)
+    check("semantic: merge cap honoured", len(few) <= 3, str(len(few)))
+
+    # fill_behind: known pixels untouched, and the fill joins the known pixel
+    # at both ends of the hole -- anything else is a silhouette-shaped step.
+    grad = np.zeros((h, w, 3), np.float32)
+    grad[..., 0] = np.linspace(0.0, 1.0, w)[None, :]
+    grad[..., 1] = 0.5
+    grad[..., 2] = np.linspace(1.0, 0.0, w)[None, :]
+    hole = np.zeros((h, w), np.float32)
+    hole[:, 40:90] = 1.0
+    filled = fill_behind(grad, 1.0 - hole, hole_below=0.5)
+    known = hole < 0.5
+    check("fill: known pixels untouched",
+          np.array_equal(filled[known], grad[known]), "")
+    step = max(float(np.abs(filled[:, 39, 0] - grad[:, 39, 0]).max()),
+               float(np.abs(filled[:, 90, 0] - grad[:, 90, 0]).max()))
+    check("fill: seam is continuous at both hole edges", step < 1e-3, f"{step:.2e}")
+
+    rgb = np.dstack([np.linspace(0.2, 0.8, w)[None, :] * np.ones((h, 1)),
+                     np.linspace(0.9, 0.1, h)[:, None] * np.ones((1, w)),
+                     np.full((h, w), 0.4)]).astype(np.float32)
+    plates = split_semantic(rgb, regs, field)
+    check("semantic: backplate is fully opaque",
+          float(plates[0].alpha.min()) == 1.0, "")
+    subj = next(p for p in plates if p.name == "subject")
+    back = plates[0].rgb
+    a = subj.alpha[..., None]
+    rec = a * subj.rgb + (1.0 - a) * back
+    solid = (subj.alpha > 0.35) & (subj.alpha < 0.95)
+    err = float(np.abs(rec[solid] - rgb[solid]).max()) if solid.any() else 0.0
+    check("semantic: plate is un-premultiplied against the backplate", err < 1e-5,
+          f"max {err:.2e} over {int(solid.sum())} px")
+
+    from anime_mind.parallax import CameraKey, PlateRenderer
+    from anime_mind.render import compose_frame
+    r = PlateRenderer(plates, 8)
+    f = compose_frame(r, CameraKey(t=0.0), 0.0, fog=0.0, dust=0.0, grain=0.0,
+                      bloom_on=False, ca=False, grade_on=False)
+    d = np.abs(f - rgb)
+    # Exact away from her; inside the matte's outer tail a few pixels keep the
+    # backplate's fill, because `fill_behind` starts at matte 0.01.
+    check("semantic: zero camera reproduces the key outside the subject",
+          float(np.abs((f - rgb)[subj.alpha < 1e-3]).max()) < 2e-3,
+          f"max {float(np.abs((f - rgb)[subj.alpha < 1e-3]).max()):.2e}")
+
+
 def main() -> int:
     print("tokenizer")
     test_tokenizer()
@@ -203,6 +301,8 @@ def main() -> int:
     test_scene()
     print("compositor")
     test_render_smoke()
+    print("semantic plates")
+    test_semantic_plates()
     print()
     if FAILS:
         print(f"FAILED {len(FAILS)}: {', '.join(FAILS)}")

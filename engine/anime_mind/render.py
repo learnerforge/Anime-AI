@@ -29,8 +29,15 @@ Producer = Callable[[int], np.ndarray]
 
 def compose_frame(renderer: PlateRenderer, cam: CameraKey, t: float,
                   fog: float = 0.02, dust: float = 0.25, grain: float = 0.022,
-                  seed: int = 0, bloom_on: bool = True, ca: bool = True) -> np.ndarray:
-    """Over-composite plates farthest-first, then fog the depth field once."""
+                  seed: int = 0, bloom_on: bool = True, ca: bool = True,
+                  grade_on: bool = True) -> np.ndarray:
+    """Over-composite plates farthest-first, then fog the depth field once.
+
+    `grade_on=False` exists for QC: with every effect off, frame 0 must
+    reproduce the key that produced the plates. That identity is the only cheap
+    way to catch a resampling bug in the warp, and it is checked by
+    tools/selftest.py.
+    """
     n_layers = len(renderer.pads_rgb)
     h, w = renderer.h, renderer.w
     acc, _a0, d0 = renderer.warp(0, cam, with_depth=True)
@@ -62,6 +69,8 @@ def compose_frame(renderer: PlateRenderer, cam: CameraKey, t: float,
         bloom_inplace(acc)
     if ca:
         chroma_edges_inplace(acc, 1)
+    if not grade_on:
+        return acc
     return grade_inplace(acc, t=t, grain=grain, seed=seed)
 
 

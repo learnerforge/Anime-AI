@@ -5,12 +5,13 @@ and the multi-shot scene renderer cannot drift apart. A Shot owns its plates
 and its pre-padded renderer; it knows nothing about time, encoding or other
 shots.
 
-Cost profile on the build machine (1280x720 delivery, 5 requested layers):
+Cost profile on the build machine (1280x720 delivery, 5-6 semantic plates):
     key -> delivery size      2.6 s   (Real-ESRGAN x4 + cover crop)
-    depth                     0.6 s
-    subject matte             0.1 s   (ISNet-anime; skipped if no subject)
-    split into plates         0.8 s
-    composite                 0.08 s/frame
+    depth                     0.6 s   (1.5 s when the machine is throttled)
+    subject matte             0.2 s   (ISNet-anime; skipped if no subject)
+    semantic seg              0.6-2.5 s
+    regions -> plates         0.9-1.6 s
+    composite                 0.1-0.5 s/frame (3 warps per plate + atmosphere)
 """
 from __future__ import annotations
 
