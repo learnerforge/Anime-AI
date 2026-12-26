@@ -6,8 +6,16 @@ depth quantile is cut in half and the halves move differently. A matte makes the
 subject an explicit layer.
 
 Model: `skytnt/anime-seg` -> `isnetis.onnx`, Apache-2.0, 167.9 MB, 1024x1024
-input. On the build machine it runs in **0.07 s warm** on DirectML, which is
-cheap enough to do per key.
+input. On the build machine it runs in **0.2 s** on DirectML, which is cheap
+enough to do per key.
+
+Feed it the **unenhanced key**, not the Real-ESRGAN/sharpened delivery frame.
+The upscaler's texture sparkle on a detailed city background reads as
+foreground: on the rooftop key the same drawing measured 23.6 % coverage from
+the plain resize, 50.6 % after Real-ESRGAN, and 72.8 % after sharpening, with
+the whole city covered in tinted haze. `Shot.build` therefore keeps a
+`matte_key` from `prepare_key` and passes that to ISNet; the mask is inferred
+at 1024 px anyway, so no detail is lost.
 
 Input convention, and it is a trap: the reference implementation feeds **BGR**
 channels (cv2 order) with mean/std `[0.406, 0.456, 0.485] / [0.225, 0.224,

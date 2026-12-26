@@ -9,8 +9,21 @@ __version__ = "0.1.0"
 
 __all__ = [
     "atmosphere",
+    "camera",
+    "clip_bpe",
+    "identity",
+    "image_ops",
+    "interp",
     "layers",
+    "matte",
     "onnx_depth",
     "parallax",
+    "plates",
+    "qc",
     "render",
+    "scene",
+    "sd15",
+    "semantic",
+    "shot",
+    "upscale",
 ]

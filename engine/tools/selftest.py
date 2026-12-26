@@ -290,6 +290,75 @@ def test_semantic_plates() -> None:
           f"max {float(np.abs((f - rgb)[subj.alpha < 1e-3]).max()):.2e}")
 
 
+def test_qc() -> None:
+    """Shot QC on a synthetic stack: exact at rest, fill exposed in motion."""
+    import types
+
+    import cv2
+    from anime_mind.layers import Layer
+    from anime_mind.parallax import CameraKey, PlateRenderer
+    from anime_mind.qc import exposed_fill, identity_error, invented_mask, measure_shot, raw_frame
+
+    h, w = 48, 64
+    rgb = np.zeros((h, w, 3), np.float32)
+    rgb[..., 0] = np.linspace(0.1, 0.9, w)[None, :]
+    rgb[..., 1] = np.linspace(0.2, 0.8, h)[:, None]
+    rgb[..., 2] = 0.35
+    box = np.zeros((h, w), np.float32)
+    box[14:34, 22:42] = 1.0
+    filled = rgb.copy()
+    filled[box > 0.5] = (0.95, 0.05, 0.65)       # invented colour, unlike the sky
+    subj_rgb = rgb.copy()                        # key pixels under her
+    depth = np.full((h, w), 0.15, np.float32)
+    plates = [
+        Layer("backplate", filled, np.ones((h, w), np.float32), 0.0, 0, depth),
+        Layer("subject", subj_rgb, box, 0.9, 1, depth),
+    ]
+    renderer = PlateRenderer(plates, 8)
+    key_bgr = cv2.cvtColor((np.clip(rgb, 0, 1) * 255 + 0.5).astype(np.uint8),
+                           cv2.COLOR_RGB2BGR)
+    fake = types.SimpleNamespace(key=key_bgr, plates=plates, renderer=renderer,
+                                 keys=[CameraKey(t=0.0), CameraKey(t=1.0, pan_x=2.0)])
+    inv = invented_mask(fake)
+    check("qc: invented mask is the filled hole", int(inv.sum()) == int(box.sum()),
+          f"{int(inv.sum())} vs {int(box.sum())}")
+    rest = raw_frame(fake, CameraKey(t=0.0), 0.0)
+    err = identity_error(rest, rgb)
+    check("qc: rest frame reproduces the key", err["mean"] < 1e-5 and err["max"] < 1e-4,
+          str(err))
+    bad = identity_error(np.clip(rest + 0.1, 0, 1), rgb)
+    check("qc: identity error detects a shifted frame", bad["mean"] > 0.05, str(bad))
+    check("qc: static stack exposes no fill",
+          exposed_fill(fake, CameraKey(t=0.0), inv) == 0.0, "")
+    moving = exposed_fill(fake, CameraKey(t=1.0, pan_x=2.0), inv)
+    check("qc: subject motion exposes invented fill", 0.0 < moving < 0.2, f"{moving:.4f}")
+    rep = measure_shot(fake, samples=4)
+    check("qc: measure_shot reports all three metrics",
+          {"identity", "flicker", "exposed_fill", "passed"} <= set(rep), str(sorted(rep)))
+    check("qc: clean synthetic shot passes the gate", rep["passed"],
+          str(rep["failures"]))
+    strict = measure_shot(fake, samples=4, thresholds={"flicker_mean": 0.0})
+    check("qc: a stricter threshold fails the gate", not strict["passed"], "")
+
+
+def test_identity() -> None:
+    from anime_mind.identity import prompt_for, render_prompt
+
+    char = {"description": "anime girl with short black hair, school uniform",
+            "seed": 44}
+    p, seed = render_prompt("{character}, on a rooftop at dusk", char)
+    check("identity: placeholder expands", p.startswith(char["description"])
+          and p.endswith("on a rooftop at dusk"), p)
+    check("identity: character seed follows the placeholder", seed == 44, str(seed))
+    p2, seed2 = render_prompt("empty classroom at dusk", char)
+    check("identity: environment prompt does not inherit character seed",
+          "{character}" not in p2 and seed2 is None, f"{p2} / {seed2}")
+    p3, seed3 = prompt_for({"prompt": "{character}, waving", "seed": 7},
+                           {"character": char})
+    check("identity: explicit entry seed overrides character seed",
+          seed3 == 7 and char["description"] in p3, f"{seed3}")
+
+
 def main() -> int:
     print("tokenizer")
     test_tokenizer()
@@ -303,6 +372,10 @@ def main() -> int:
     test_render_smoke()
     print("semantic plates")
     test_semantic_plates()
+    print("shot qc")
+    test_qc()
+    print("identity template")
+    test_identity()
     print()
     if FAILS:
         print(f"FAILED {len(FAILS)}: {', '.join(FAILS)}")

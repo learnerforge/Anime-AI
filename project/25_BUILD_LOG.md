@@ -285,10 +285,29 @@ E:\am\.venv\Scripts\python.exe engine\tools\download.py --repo latentdivergence/
     text_encoder/model.onnx text_encoder/model_int8.onnx.data vae_decoder/model.onnx ^
     vae_encoder/model.onnx tokenizer/vocab.json tokenizer/merges.txt
 
+E:\am\.venv\Scripts\python.exe engine\tools\download.py --repo RekluzLabs/realesrgan_anime6b.onnx ^
+    --out E:\am\models realesrgan_anime6b.onnx
+
+E:\am\.venv\Scripts\python.exe engine\tools\download.py --repo skytnt/anime-seg ^
+    --out E:\am\models\anime-seg isnetis.onnx
+
+E:\am\.venv\Scripts\python.exe engine\tools\download.py --repo Xenova/segformer-b0-finetuned-ade-512-512 ^
+    --out E:\am\models\segformer-ade-b0 onnx/model_fp16.onnx config.json
+
+E:\am\.venv\Scripts\python.exe engine\tools\download.py --repo t9749/rife-4.25-lite-onnx ^
+    --out E:\am\models rife_v425lite.onnx
+
 E:\am\.venv\Scripts\python.exe engine\demo_still.py --image key.png --out E:\am\work\shot --size 768x512
+
+E:\am\.venv\Scripts\python.exe engine\tools\keys.py --sheet engine\examples\keys_example.json ^
+    --out E:\am\work\gen
+
+E:\am\.venv\Scripts\python.exe engine\scene.py --edit engine\examples\scene_example.json ^
+    --out E:\am\work\scene4\scene.mp4 --qc
 ```
 
 Timings on this machine: model download ~3 min at 11 MB/s, then 75 s per shot as in §6.
+The extra models added in §14 bring the model directory to **1.60 GB** on disk.
 
 ---
 
@@ -414,4 +433,355 @@ It exists because two of the three bugs above were silent.
 | Shot-to-shot continuity | None. Each key is independent; there is no camera-direction logic tying a cut together (180° rule, eyeline, screen direction). |
 | Hands, faces at 26 steps | Still the SD1.5 floor. The rooftop key works because the character is seen from behind. |
 | No audio, no lip sync, no timing to dialogue | Out of scope of this log, and the largest remaining unknown in `13_PERFORMANCE.md`. |
+
+---
+
+## 14. Addendum — the third build: semantic plates (2026-12-16)
+
+Everything above still holds except the structural defect named in §13.7. This
+section records how it was fixed and what the fix measured. The short version:
+**plates now come from semantic regions, the character is one matte-defined
+rigid plate, and the backplate is the key itself with her rebuilt behind by row
+interpolation.** The band split survives as `--plates depth` fallback.
+
+### 14.1 Depth is a figure-ground separator, not a scene reconstructor
+
+Depth Anything V2 Small (the fp16 ONNX graph, identical on DirectML and CPU)
+returns a hard `0.0` for **48–67 % of the frame** on 13 generated anime keys.
+The rooftop key is **67.6 % clamped**. Everything past the near/middle ground
+has literally no depth value, so a quantile band split collapses the far half
+of the image into one flat plate — a far plate that cannot parallax. That was
+the real reason the band-split scene moved like cardboard.
+
+The depth model is still used, but only where it is informative.
+
+### 14.2 SegFormer-B0 supplies the structure
+
+`Xenova/segformer-b0-finetuned-ade-512-512` (`onnx/model_fp16.onnx`, 7.9 MB,
+150 ADE20K classes) segments each upscaled key. Input is rounded to a multiple
+of 32; non-square 768×448 works. Measured **0.58–1.44 s per key** on DirectML.
+
+Region rules (`anime_mind/semantic.py`):
+
+- A region gets one nearness: the median depth of its *informative* pixels where
+  the depth model measured any, otherwise a class prior scaled into the gap
+  below the nearest measured region:
+  `floor = min(0.9 · min(measured region median), 0.25)`.
+  Unmeasured regions can therefore never leapfrog a measured one — sky stays
+  behind the tree, the tree stays behind the road.
+- The masked character is always the nearest region, with a dilated guard ring
+  cleared from every background region so no background plate carries a sharp
+  sliver of her.
+- Regions below `drop_below = 0.02` nearness are not emitted. At the camera
+  amplitudes used here their motion is under a pixel; emitting them would only
+  duplicate the backplate through another resample. (The station key's
+  `sky+4`, 1.8 % coverage, disappears this way.)
+- Region count is capped at the layer budget (`max_regions`, default 5). The
+  four scene keys produced 5–6 plates each:
+
+| Key | Regions emitted (farthest → nearest) |
+|---|---|
+| `sc_road.png` | earth+6, tree+14, tree+7, grass+2, tree |
+| `sc_station.png` | windowpane+3, wall+4, ceiling, floor |
+| `sc_classroom.png` | wall+10, table+4, table+8, chair+3, table |
+| `sc_rooftop.png` | building+3, building+1, road+1, **subject** |
+
+Region names are debug labels from ADE20K, not a claim that the classifier
+understood anime; what matters is that boundaries fall between objects, never
+through one.
+
+### 14.3 The character is one rigid plate
+
+`skytnt/anime-seg` (`isnetis.onnx`, 176.1 MB, 1024×1024 input) makes a soft
+float matte. Measured **0.20–0.21 s per key**. On the four scene keys only
+`sc_rooftop.png` had a usable subject (15.0 % coverage); the three environment
+keys measured 0.0 % and were skipped without a plate. A matte outside
+1.5–92 % coverage is ignored by design — an empty or full-frame matte carries
+no layer information.
+
+Hidden trap, confirmed and documented in `matte.py`: feed **BGR** with RGB
+mean/std `[0.406, 0.456, 0.485] / [0.225, 0.224, 0.229]`. Converting to RGB
+first gives a subtly wrong mask.
+
+### 14.4 The backplate is the key, not the farthest region
+
+First attempt made the farthest semantic region opaque and used it as the
+backplate. Region masks tile the frame, but their feathered edges do not, so
+every seam showed backplate colour. When the far region was `sky+4` (station
+key, 1.8 % coverage), those seams leaked sky blue across the building as white
+splotches.
+
+The backplate is now **the key itself with the character rebuilt behind her**,
+at nearness 0. Being the key, any seam leaks the exact pixels that belong
+there: a still frame is pixel-exact and a moving one shows a thin correct-
+coloured halo.
+
+### 14.5 Holes are row-interpolated, not inpainted
+
+Inpainting was tried and rejected on measured evidence:
+
+- `cv2.inpaint` Telea/NS at full 720p costs ~2.5 s and is slow on a large
+  connected hole; at quarter res it is 20–115 ms but both methods converge to a
+  **pale average of her rim-lit outline** across the 250×450 character hole —
+  visible as a body-shaped ghost where the backplate is exposed.
+- A background horizon is nearly constant in `y` and linear in `x`, so
+  interpolating each row between its nearest known left and right pixels is the
+  correct model, not an approximation. `_row_interp` is ~10 ms at 720p and
+  seamless by construction at both hole edges. Rows with no known pixel at all
+  fall back to the nearest populated row.
+
+Only the backplate is filled. Every other region plate keeps the key's own RGB
+in its holes and is only ever sampled through its own feathered rim. This cut
+`split_s` (semantic split + renderer construction) from 3.5 s to ~0.9–1.6 s.
+
+### 14.6 Premultiplied key and the guard-ring trap
+
+At soft matte values the key is already **premultiplied**: a hair pixel at
+matte 0.4 is 40 % hair over 60 % sky. Drawing it at alpha 0.4 over the
+backplate blended the sky in a second time and frosted her hair white.
+Measured on a head crop (x 640–960, y 40–360, frame 0 before the camera was
+fixed): mean abs difference 0.1023, p99 0.611. Fix: un-premultiply the subject
+plate against `base` with an alpha floor of 0.3,
+`rgb_plate = (key − (1 − a)·base) / max(a, 0.3)`.
+
+Symptom 2: `regions()` leaves a dilated guard ring around the subject, so at
+rest those 3–4 px showed backplate fill as a halo tracing her silhouette.
+Extending the subject alpha over the ring fixed rest-frame identity
+(rooftop mean 0.00113 → 0.00022) but turned the ring into a moving copy of her
+outline — a clearly visible sliding rim at 24 fps. Reverted; a faint static
+halo is the cheaper artefact.
+
+### 14.7 Every camera path now starts at rest
+
+All presets used to start mid-move (`dolly` at −1.4 %, `pan_right` at −2 %,
+`drift` at −0.5 %…). So frame 0 was already displaced, already disoccluded, and
+the generated key — the only ground truth in the shot — was never actually
+shown. Each preset now starts at exactly zero camera and reaches the same end
+point, keeping the full sweep.
+
+With all effects off (`grade_on=False`, no fog/dust/grain/bloom/CA), zero
+camera reproduces the key:
+
+| Key | Plates | mean abs diff | p99 | max | px > 0.2 |
+|---|---|---|---|---|---|
+| `sc_classroom.png` | 6 | 0.00000 | 0.0000 | 0.0000 | 0 |
+| `sc_station.png` | 5 | 0.00000 | 0.0000 | 0.0000 | 0 |
+| `sc_rooftop.png` | 5 | 0.00113 | 0.0303 | 0.8578 | 1273 (0.138 %) |
+
+The rooftop residual is the matte tail: where `0.01 < matte < 0.3` the
+un-premultiply floor clips, and the guard ring shows the backplate fill. No
+other pixels differ.
+
+### 14.8 Re-rendered scene and what it cost
+
+Same 4-shot edit list (`E:\am\work\scene1.json`), semantic plates. Build is
+`key + depth + matte + (seg + regions + split + renderer)`:
+
+| Shot | key (s) | depth (s) | matte (s) | seg+split (s) | of which seg (s) | total build (s) | plates |
+|---|---|---|---|---|---|---|---|
+| `sc_road.png` | 3.40 | 2.45 | 0.21 | 1.60 | 1.44 | 7.7 | 6 |
+| `sc_station.png` | 3.34 | 1.37 | 0.20 | 0.85 | 0.67 | 5.8 | 5 |
+| `sc_classroom.png` | 3.26 | 1.49 | 0.21 | 1.14 | 0.87 | 6.1 | 6 |
+| `sc_rooftop.png` | 3.36 | 1.57 | 0.21 | 1.20 | 0.58 | 6.4 | 5 |
+
+Render: 468 frames, 19.5 s, **264.3 s = 0.565 s/frame (1.77 fps, 0.07×
+realtime)**. The depth-band v1 render was 50.5 s = 0.108 s/frame (9.26 fps).
+
+That 5× gap is **not** the semantic compositor. During the semantic run the
+whole machine was in a slower CPU/GPU state: the same depth inference that
+measured 0.34–0.66 s in §13 measured 1.37–1.57 s here (2–3× slower), and a
+frame profile showed per-plate triple warps at 32 ms (standalone 1410×850
+warpAffine: 1.8–3.4 ms at 20 threads), fog 26 ms, dust 49 ms, bloom 26 ms,
+CA 38 ms, grade 58 ms, total ~409 ms. The semantic path does the same three
+warps per plate with 5–6 plates instead of 5. Both numbers are recorded here;
+do not average them — re-benchmark on an idle, AC-powered machine before
+comparing absolute throughput.
+
+### 14.9 QC: structural flicker and visual comparison
+
+Effects off, 72 frames of a 3 s `pan_right` at 24 fps equivalent, mean absolute
+difference between consecutive frames:
+
+| Key | mean | p95 | max |
+|---|---|---|---|
+| `sc_classroom.png` | 0.0009 | 0.0013 | 0.0013 |
+| `sc_rooftop.png` | 0.0024 | 0.0035 | 0.0035 |
+| `sc_station.png` | 0.0035 | 0.0050 | 0.0051 |
+
+No popping; frame-to-frame change is smooth and dominated by plate motion. By
+eye, the dashed silhouette seams left on her arm and skirt by the depth-band
+cut are gone in the semantic render at 4.2 s and 18.6 s.
+
+### 14.10 The regression gate gained 15 semantic checks (49 total at that point)
+
+15 new checks in `engine/tools/selftest.py`, using a synthetic label map,
+depth map and matte — no model files, no GPU:
+
+- regions: expected regions found, sky farthest, subject nearest, unmeasured
+  cannot leapfrog measured, masks do not overlap, depth field in 0..1, sky
+  ordinal at two floor values, class prior orders tree behind person, merge cap
+  honoured;
+- `fill_behind`: known pixels untouched, fill continuous at both hole edges;
+- `split_semantic`: backplate fully opaque, subject plate is un-premultiplied
+  so alpha-compositing it over the backplate reproduces the key, zero camera
+  reproduces the key outside the subject.
+
+### 14.11 What is still wrong
+
+| Limitation | Status |
+|---|---|
+| Guard-ring halo | 3–4 px ring around the subject belongs to no region plate, so the backplate fill shows there at rest. Extending subject alpha over it created a sliding outline at 24 fps. Faint static halo accepted. |
+| Disocclusion | Plates have no pixels beyond their own footprint. Moving exposes the backplate fill (row-interpolated through the character). Camera amplitudes stay small (≤4 % pan); content-aware background completion is future work. |
+| ADE20K on anime | SegFormer was trained on natural photos. Boundaries are clean on these keys, but labels are sometimes odd (`tree+14`, `wall+10`); treat region names as debug output, never as semantic truth. |
+| Character identity across keys | Partly addressed in §15.5 with a fixed-seed prompt template; true identity preservation still needs adapters or a reference (see `11_CHARACTER_SYSTEM.md`). |
+| Shot-to-shot continuity, hands/faces, audio | Unchanged from §13.7. |
+
+---
+
+## 15. Addendum — fresh install, matte hardening, shot QC (2026-12-26)
+
+`E:\am` had been wiped between builds; this section records rebuilding it from
+scratch and the three defects that only showed up once the pipeline ran again
+on freshly generated keys.
+
+### 15.1 Rebuild
+
+1. Recreated `E:\am\.venv` with Python 3.11.9 and installed
+   `engine/requirements.txt` (numpy 2.4.6, opencv-python-headless 5.1.0.95,
+   onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0). Providers report
+   `['DmlExecutionProvider', 'CPUExecutionProvider']`.
+2. Re-downloaded the six ONNX models with the commands in §12: depth 47.3 MB,
+   Anything V5 int8 1.28 GB, ISNet 167.9 MB, SegFormer fp16 7.6 MB, Real-ESRGAN
+   17.5 MB, RIFE 21.6 MB — **1.60 GB** on disk.
+3. Regenerated the four keys deterministically with the new
+   `engine/tools/keys.py` and `engine/examples/keys_example.json` (768×448,
+   26 steps, cfg 7.5):
+
+| Key | Seed | Wall clock | UNet s/step |
+|---|---|---|---|
+| `sc_road.png` | 11 | 49.1 s | 1.61 |
+| `sc_station.png` | 22 | 66.7 s | 2.54 |
+| `sc_classroom.png` | 33 | 67.5 s | 2.56 |
+| `sc_rooftop.png` | 44 | 68.3 s | 2.59 |
+
+The fresh rooftop key is a front-facing girl on the right of a densely
+detailed city, not the simpler back-view of the previous key. That difference
+exposed §15.2.
+
+### 15.2 ISNet matte must run on the unenhanced key
+
+On the new rooftop key, ISNet's mask leaked tinted haze over the whole city
+and the sunlit roof ledge. Coverage (`matte > 0.5`) of the same drawing under
+different inputs:
+
+| Input to ISNet | Coverage |
+|---|---|
+| raw 768×448 | 23.93 % |
+| raw resized to 1280×720 (cubic) | 23.57 % |
+| raw resized to 1280×720 (Lanczos) | 23.61 % |
+| Real-ESRGAN ×4 → cover 720p | 50.55 % |
+| Real-ESRGAN ×4 → cover 720p → sharpen 0.35 | **72.83 %** |
+| Real-ESRGAN ×4 → down to 768×448 → cubic 720p | 36.29 % |
+
+The BGR/RGB channel order and square-pad/stretch differences were only
+1–2 percentage points (48.2–66.9 % across all four with ESRGAN); the dominant
+cause is the **upscaler's texture sparkle plus sharpening halos** on a busy
+background. On the earlier, simpler key the enhanced matte happened to be
+clean at 15 %; it was never robust.
+
+The failure was not cosmetic: `regions()` clears a dilated guard ring around
+`matte > 0.1`. With 72.8 % leak, that guard covered almost the entire frame,
+wiped the background semantic regions (`[sky+1, building, building, subject,
+wall]`) and left the subject plate with invented edges. QC caught it:
+identity `hot_frac` 0.00955 (0.955 %) > 0.5 % threshold.
+
+Fix in `Shot.build` / `prepare_key`: return a third array, `matte_key`, which
+is `fit(raw, size, mode="cover")` — the same geometry, without Real-ESRGAN or
+sharpening — and pass it to ISNet. The mask is inferred at 1024×1024 and
+downsampled, so nothing is lost. Rooftop coverage becomes **24.1–24.5 %**, and
+regions return to five sensible plates: `[sky+4, building, building+1,
+floor+1, subject]`.
+
+### 15.3 The backplate fills only the solid core
+
+With the clean matte, the rest frame still failed identity: 5326 pixels
+(0.58 %) differed by > 0.2, mean 0.00575. Cause: the backplate was filled
+wherever `matte > 0.01`, including the soft hair fringe. Un-premultiplying the
+fringe against an *invented* base needs RGB outside 0..1; clipping then breaks
+the rest-frame identity. Lowering the alpha floor from 0.3 to 0.05 barely
+changed it (5295 px) because clipping, not the floor, was the mechanism.
+
+Fix in `split_semantic`: `fill_behind(..., hole_below=0.5)` fills the
+backplate only under `matte >= 0.5`. In the fringe the base stays the key
+itself, so un-premultiplying gives `plate_rgb = key` exactly and the plate
+reproduces the key at rest without clipping. Result: **122 hot pixels
+(0.013 %)**, mean 0.00100; the remainder lie at matte 0.52–0.71 where the fill
+estimate is wrong by up to 0.36 — invisible, and well below the previous
+key's 0.138 %.
+
+### 15.4 Shot QC gate
+
+`engine/anime_mind/qc.py` formalises three deterministic measurements on the
+built plate stack (atmosphere passes off):
+
+- **identity** — rest frame vs the delivery key (mean, p99, max, hot fraction
+  of pixels > 0.2);
+- **flicker** — mean / p95 / max absolute difference between consecutive
+  sampled frames along the camera path;
+- **exposed_fill** — fraction of the frame where a nearer plate has moved off
+  the hole that `fill_behind` invented in the backplate (actual visible
+  disocclusion, not an estimate).
+
+`scene.py --qc` runs it per shot, stores the report under `per_shot[].qc`, and
+exits non-zero on any threshold breach (thresholds in `qc.py`). 8 synthetic
+checks were added to `selftest.py`; the identity prompt template adds 4 more;
+the gate is now **60 checks**.
+
+### 15.5 Deterministic keys and the identity template
+
+`engine/tools/keys.py` reads a JSON sheet (prompt, negative, seed, size, steps,
+cfg, optional `{character}` placeholder) and writes `keys.json` alongside the
+images, so the working directory is disposable. `engine/anime_mind/identity.py`
+expands one canonical character description and fixed base seed from a
+`character` block; environment shots without the placeholder never inherit the
+character seed. This removes avoidable drift; it is **not** identity
+preservation across poses or expressions.
+
+### 15.6 Rebuilt scene measurements
+
+Build (`scene.py --qc --no-encode`):
+
+| Shot | build (s) | plates | regions (farthest → nearest) |
+|---|---|---|---|
+| `sc_road.png` | 3.0 | 6 | `sky+1, earth+13, tree+4, earth+7, land` |
+| `sc_station.png` | 2.4 | 5 | `sky+9, painting+2, wall+9, ceiling+5, floor+3` |
+| `sc_classroom.png` | 2.5 | 6 | `windowpane+4, floor+8, floor+3, floor+9, chair+3` |
+| `sc_rooftop.png` | 2.5 | 5 | `sky+4, building, building+1, floor+1, subject` |
+
+(Region lists are the debug output before the `drop_below = 0.02` filter, so
+the emitted plate count is one backplate plus the regions that survive it.)
+
+QC (`--qc --no-encode`):
+
+| Shot | identity mean | hot_frac | flicker mean / max | exposed fill max | verdict |
+|---|---|---|---|---|---|
+| `sc_road.png` | 0.00000 | 0.00000 | 0.0024 / 0.0034 | 0.0000 | PASS |
+| `sc_station.png` | 0.00000 | 0.00000 | 0.0040 / 0.0064 | 0.0000 | PASS |
+| `sc_classroom.png` | 0.00000 | 0.00000 | 0.0014 / 0.0021 | 0.0000 | PASS |
+| `sc_rooftop.png` | 0.00087 | 0.00013 | 0.0060 / 0.0087 | 0.0048 | PASS |
+
+Full `scene.py --qc` render: **468 unique frames, 19.5 s at 1280×720 / 24 fps,
+84.8 s = 0.181 s/frame (5.52 fps, 0.23× realtime)**, libx264 CRF 16, output
+`E:\am\work\scene4\scene.mp4`. That is the machine in its normal state again
+(compare the 264.3 s throttled run in §14.8); the semantic path with 5–6 plates
+is now close to the 0.108 s/frame band-split baseline.
+
+### 15.7 What is still wrong after §15
+
+| Limitation | Status |
+|---|---|
+| ISNet leak on busy backgrounds | Mitigated for upscaler texture by running on the plain key; the model can still over-segment when a character and foreground prop share tone. A geometric/shape prior would be the next step. |
+| Identity across shots | Prompt+seed template only; no face reference. |
+| Disocclusion / guard ring | Unchanged from §14.11; now measured per shot by `--qc`. |
+| RIFE interpolation | Still unused; 24 unique fps is direct. |
 

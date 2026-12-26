@@ -58,10 +58,10 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Item | State |
 |---|---|
 | Documentation | complete (25 docs) |
-| Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → parallax → edited scene → MP4 |
-| Data | 4 generated keys, 2 reference stills |
-| Models | 5 pre-trained ONNX models in use; none trained |
-| Tests | 34 regression checks, no GPU needed (`engine/tools/selftest.py`) |
+| Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
+| Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
+| Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none trained |
+| Tests | 60 regression checks, no GPU needed (`engine/tools/selftest.py`) |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
-The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, cut into a 19.5-second scene with dips, in 63 seconds of compute, at $0, with no PyTorch and no cloud. Nothing here claims a film has been made.
+The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, split into semantic plates (character as one matte-defined plate over a row-filled backplate), measured by the `--qc` shot gate, cut into a 19.5-second scene with dips, at $0, with no PyTorch and no cloud. Build is 2.3–3.0 s per shot on a fresh run (5.8–7.7 s when the machine was throttled) and compositing 0.1–0.6 s per frame depending on load. Nothing here claims a film has been made.

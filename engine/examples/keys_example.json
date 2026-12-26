@@ -1,0 +1,32 @@
+{
+  "size": [768, 448],
+  "steps": 26,
+  "cfg": 7.5,
+  "negative": "lowres, bad anatomy, worst quality, low quality, jpeg artifacts, blurry, watermark, text",
+  "character": {
+    "name": "mio",
+    "seed": 44,
+    "description": "anime girl standing on a school rooftop seen from behind, school uniform"
+  },
+  "keys": [
+    {
+      "file": "sc_road.png",
+      "seed": 11,
+      "prompt": "empty countryside road at dawn, anime background, power lines, telephone poles, trees, soft morning mist, no people, masterpiece, best quality"
+    },
+    {
+      "file": "sc_station.png",
+      "seed": 22,
+      "prompt": "empty train station at dawn, cherry blossom petals, platform, soft morning light, anime background, no people, masterpiece, best quality"
+    },
+    {
+      "file": "sc_classroom.png",
+      "seed": 33,
+      "prompt": "empty school classroom at dusk, desks and chairs, warm sunlight through windows, anime background, no people, masterpiece, best quality"
+    },
+    {
+      "file": "sc_rooftop.png",
+      "prompt": "{character}, wind in her hair, distant city, dusk sky, masterpiece, best quality"
+    }
+  ]
+}

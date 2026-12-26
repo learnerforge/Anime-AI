@@ -43,6 +43,7 @@ if __package__ in (None, ""):  # direct script execution
 from anime_mind.matte import AnimeMatte
 from anime_mind.onnx_depth import DepthEstimator
 from anime_mind.scene import DEFAULT_DIP, layout, render_scene
+from anime_mind.qc import measure_shot
 from anime_mind.semantic import SegFormer
 from anime_mind.shot import Shot
 from anime_mind.upscale import RealESRGAN
@@ -58,6 +59,10 @@ def main() -> int:
     ap.add_argument("--plates", choices=("semantic", "depth"), default=None,
                     help="semantic regions (default) or raw depth bands")
     ap.add_argument("--no-encode", action="store_true")
+    ap.add_argument("--qc", action="store_true",
+                    help="measure identity, flicker and exposed fill per shot")
+    ap.add_argument("--qc-samples", type=int, default=24,
+                    help="frames sampled along each shot for --qc (default 24)")
     a = ap.parse_args()
 
     with open(a.edit, encoding="utf-8") as f:
@@ -117,20 +122,35 @@ def main() -> int:
               flush=True)
         shots.append(s)
 
+    qc_failed = False
+    if a.qc:
+        for s in shots:
+            rep = measure_shot(s, samples=a.qc_samples)
+            s.stats["qc"] = rep
+            name = os.path.basename(s.image)
+            tag = "PASS" if rep["passed"] else "FAIL"
+            print(f"qc {name:24} {tag}  identity {rep['identity']['mean']:.5f}  "
+                  f"flicker {rep['flicker']['mean']:.4f}/{rep['flicker']['max']:.4f}  "
+                  f"exposed {rep['exposed_fill']['max']:.4f}", flush=True)
+            if not rep["passed"]:
+                qc_failed = True
+                for why in rep["failures"]:
+                    print(f"    {why}", flush=True)
+
     plan = layout(shots, default_transition)
     joins = ", ".join(f"{k}:{d:g}s" for k, d in plan["transitions"])
     print(f"scene: {len(shots)} shots, {plan['total']:.2f}s @ {fps}fps "
           f"[{joins}]", flush=True)
 
     if a.no_encode:
-        return 0
+        return 1 if qc_failed else 0
 
     os.makedirs(os.path.dirname(os.path.abspath(a.out)) or ".", exist_ok=True)
     stats = render_scene(shots, a.out, fps=fps,
                          default_transition=default_transition, dip_colour=dip,
                          crf=16 if a.crf is None else a.crf)
     print(json.dumps({k: v for k, v in stats.items() if k != "per_shot"}, indent=2))
-    return 0
+    return 1 if qc_failed else 0
 
 
 if __name__ == "__main__":

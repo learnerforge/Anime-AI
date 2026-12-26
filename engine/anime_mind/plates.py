@@ -117,21 +117,26 @@ def split_semantic(rgb: np.ndarray, regions: list[Region], field: np.ndarray,
     base = rgb
     if subject is not None:
         hole = np.clip(subject.soft, 0.0, 1.0)
-        base = fill_behind(rgb, 1.0 - hole, hole_below=0.99)
+        # Fill only the solid core (matte >= 0.5). In the soft fringe the
+        # original key is already the best background estimate, and keeping it
+        # lets the un-premultiply below reproduce the key pixel-for-pixel at
+        # rest; filling the fringe put invented colour under a low alpha, the
+        # un-premultiply clipped at 0/1 and left 0.58 % of the frame >0.2 off.
+        base = fill_behind(rgb, 1.0 - hole, hole_below=0.5)
         # The key is already *premultiplied*: a hair pixel at matte 0.4 is 40 %
         # hair over 60 % sky, not 40 % of a hair colour. Drawing it at alpha 0.4
         # over the backplate mixes the sky in a second time and frosts the hair
         # white. Un-premultiplying against `base` restores the colour that,
-        # composited back over `base`, reproduces the key. The alpha floor
-        # bounds how much a bad `base` estimate can be amplified; below 0.3 the
-        # plate contributes almost nothing anyway.
+        # composited back over `base`, reproduces the key. The alpha floor of
+        # 0.05 only bounds amplification of a bad `base` estimate in the
+        # faintest tail, where the plate contributes almost nothing.
         #
         # Do not extend this alpha over the guard ring `regions()` leaves clear
         # around her. It fixes the ring at rest (the backplate fill shows there)
         # but it also gives the plate a copy of her outline to carry, and that
         # outline is what you see sliding away from her at 24 fps. A faint halo
         # is the cheaper artefact.
-        a = np.maximum(hole, 0.3)[..., None]
+        a = np.maximum(hole, 0.05)[..., None]
         subj_rgb = np.clip((rgb - (1.0 - hole[..., None]) * base) / a, 0.0, 1.0)
     plates: list[Layer] = [Layer("backplate", base, ones, 0.0, 0, field)]
 

@@ -95,13 +95,28 @@ class PlateRenderer:
             self.weight.append(float(np.clip(l.nearness, 0, 1) ** self.gamma))
         self.centre = (self.w / 2.0 + self.m, self.h / 2.0 + self.m)
 
-    def warp(self, i: int, cam: CameraKey, with_depth: bool = False):
-        """Warp plate i into the frame. Returns (rgb, alpha[, depth])."""
+    def matrix(self, i: int, cam: CameraKey) -> np.ndarray:
+        """Affine matrix for plate i on the overscan canvas."""
         p = self.weight[i]
         s = 1.0 + cam.zoom * p
         M = cv2.getRotationMatrix2D(self.centre, cam.roll, s)
         M[0, 2] += cam.pan_x * p
         M[1, 2] += cam.pan_y * p
+        return M
+
+    def warp_onto_canvas(self, arr: np.ndarray, i: int, cam: CameraKey) -> np.ndarray:
+        """Warp a single-channel array through plate i's motion, cropped to frame."""
+        padded = cv2.copyMakeBorder(arr, self.m, self.m, self.m, self.m,
+                                    cv2.BORDER_REFLECT_101)
+        m, h, w = self.m, self.h, self.w
+        out = cv2.warpAffine(padded, self.matrix(i, cam), self.canvas,
+                             flags=cv2.INTER_LINEAR,
+                             borderMode=cv2.BORDER_REFLECT_101)
+        return np.ascontiguousarray(out[m:m + h, m:m + w])
+
+    def warp(self, i: int, cam: CameraKey, with_depth: bool = False):
+        """Warp plate i into the frame. Returns (rgb, alpha[, depth])."""
+        M = self.matrix(i, cam)
         m, h, w = self.m, self.h, self.w
         rgb = cv2.warpAffine(self.pads_rgb[i], M, self.canvas, flags=cv2.INTER_LINEAR,
                              borderMode=cv2.BORDER_REFLECT_101)

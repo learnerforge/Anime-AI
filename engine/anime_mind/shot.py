@@ -34,14 +34,22 @@ from .upscale import RealESRGAN, cover
 
 def prepare_key(image: str | np.ndarray, size: tuple[int, int],
                 up: RealESRGAN | None = None, sharpen: float = 0.35
-                ) -> tuple[np.ndarray, dict]:
-    """Load a key and put it at delivery resolution. Returns (bgr, info).
+                ) -> tuple[np.ndarray, dict, np.ndarray]:
+    """Load a key and put it at delivery resolution.
+
+    Returns (key_bgr, info, matte_key_bgr). `matte_key` is the same frame
+    without Real-ESRGAN enhancement or sharpening: ISNet-anime mistakes the
+    upscaler's texture sparkle and sharpening halos on a detailed background
+    for foreground, which turns a 24 % character matte into a 50-73 % haze over
+    the whole city. The unenhanced drawing gives the clean matte; the soft mask
+    is inferred at 1024px anyway, so no detail is lost.
 
     Upscaling happens here, once per drawing. Doing it after compositing would
     mean running the network on every rendered frame instead of every key.
     """
     raw = load_bgr(image) if isinstance(image, str) else image
     info: dict = {"from_hw": list(raw.shape[:2])}
+    plain = fit(raw, size, mode="cover")
     if up is not None:
         rgb = cv2.cvtColor(raw, cv2.COLOR_BGR2RGB).astype(np.float32) / 255.0
         big = up.upscale(rgb)
@@ -52,9 +60,9 @@ def prepare_key(image: str | np.ndarray, size: tuple[int, int],
         key = cv2.cvtColor((target * 255.0 + 0.5).astype(np.uint8), cv2.COLOR_RGB2BGR)
         info["supersampled_hw"] = list(big.shape[:2])
     else:
-        key = fit(raw, size, mode="cover")
+        key = plain
     info["to_hw"] = list(key.shape[:2])
-    return key, info
+    return key, info, plain
 
 
 class Shot:
@@ -102,8 +110,8 @@ class Shot:
         t0 = time.time()
         if up is None and self.upscale:
             up = RealESRGAN(tile=self.tile)
-        self.key, info = prepare_key(self.image, self.size, up,
-                                     sharpen=self.sharpen)
+        self.key, info, matte_key = prepare_key(self.image, self.size, up,
+                                                sharpen=self.sharpen)
         info["s"] = round(time.time() - t0, 2)
         info["model"] = None if up is None else up.model_path
         self.stats["key"] = info
@@ -124,7 +132,7 @@ class Shot:
             t3 = time.time()
             own_matte = matte is None
             matte = matte or AnimeMatte()
-            subj = matte(self.key)
+            subj = matte(matte_key)
             if own_matte:
                 del matte
             cov = float((subj > 0.5).mean())
