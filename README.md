@@ -61,7 +61,31 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
 | Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
 | Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none trained |
-| Tests | 60 regression checks, no GPU needed (`engine/tools/selftest.py`) |
+| Tests | **176 named cases, all passing** — `engine/tools/testcases.py` (149 synthetic in ~6 s, 27 real-model in ~62 s with `--real`) plus the 60-check `engine/tools/selftest.py` gate |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
 The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, split into semantic plates (character as one matte-defined plate over a row-filled backplate), measured by the `--qc` shot gate, cut into a 19.5-second scene with dips, at $0, with no PyTorch and no cloud. Build is 2.3–3.0 s per shot on a fresh run (5.8–7.7 s when the machine was throttled) and compositing 0.1–0.6 s per frame depending on load. Nothing here claims a film has been made.
+
+## Test workflow
+
+```bat
+:: fast gate: 149 synthetic cases, no model files, no GPU needed (~6 s)
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate: synthetic + 27 real-model integration cases on E:\am (~62 s)
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real --json E:\am\work\tests\report.json
+
+:: one group, or the legacy 60-check regression gate
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group plates --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Every case is named, prints its measured value, and the runner exits non-zero
+on any failure; cases needing models that are not installed are reported as
+`skip`, not `fail`. Groups: `image_ops` 9, `camera` 11, `parallax` 20,
+`atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
+`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7,
+`real-assets` 7, `real-models` 10, `real-pipeline` 10. The full matrix, the
+bugs it caught and the per-document verification map are in
+`engine/README.md`, `project/25_BUILD_LOG.md` §16, and the end of every
+`project/` document.

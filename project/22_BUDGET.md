@@ -150,3 +150,70 @@ Human hours per minute **do not fall much** with scale, because review and direc
 - **The scarce resources:** your attention, and the quality of 500 annotated clips.
 
 The budget is not the reason this project might fail. The time is.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** Actual cash spend on the working system: **$0**. All
+software is free and local (Python, NumPy, OpenCV, ONNX Runtime DirectML,
+FFmpeg); models are free downloads; no subscription, cloud GPU or API is
+used. Disk: six ONNX models ~1.60 GB under `E:\am\models` (the eight required
+graphs are 475.1 MB; the rest is the unused VAE encoder and model extras),
+plus `E:\am\.venv` and the generated work products under `E:\am\work`.
+Measured machine time: 43–62 s per 768×448 key, 2.3–3.0 s per fresh shot
+build, 84.8 s to render the 19.5 s / 468-frame 720p scene (0.181 s/frame),
+176-case test matrix in ~62 s (149 synthetic in ~6 s). None of the Tier 1–3
+upgrades are required for anything that currently runs; they remain
+recommendations tied to future gates. System RAM is still unmeasured, so the
+"upgrade RAM first" advice cannot be costed yet.
+
+**What verifies this document.**
+
+- `real-assets`: the required model files total 475.1 MB and are all present
+  on E:; runtime providers confirm no cloud path.
+- `real-models`: 1-step SD sampling times and 64→256 upscaling run locally on
+  DirectML.
+- `render`/`cli`: encoding and the synthetic suite run locally in seconds
+  (small synthetic frames, so absolute cost is not the production figure).
+- Production timings (key 49–72 s, scene 84.8 s) are recorded in
+  `25_BUILD_LOG.md` §15–16 from actual runs.
+- Not covered: RAM size, training cost, human hours per finished minute —
+  unchanged estimates.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

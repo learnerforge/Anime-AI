@@ -91,3 +91,75 @@ These are not failure states. They are **decision points that prevent a slow, si
 Not "no risks". It looks like: a written gate, a measured artefact, a decision log, a fallback for every critical module, and the willingness to say "this model did not work, I am using the teacher" without treating it as a personal failure.
 
 The project is not fragile because the models are hard. It is fragile because it is one person with one GPU and a very ambitious idea. The register exists to keep that ambition honest.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The matrix and QC gate now turn several technical risks
+from assumptions into measurements, and one was a real defect that is fixed:
+
+| Risk area | What is measured now | Evidence |
+|---|---|---|
+| Tile seams / upscaler artefacts | Tiled Real-ESRGAN now copies only each tile's interior partition; tile-vs-whole mean diff 0.0035 (was 0.033), brightness shift 8.6e-05 on a synthetic key, 0.0001 on a 100×300 frame | `real-models`; fix in `25_BUILD_LOG.md` §16 |
+| Subject matte leak | ISNet runs on the plain `matte_key`: rooftop coverage 24.05 % plain vs 72.78 % on the sharpened ESRGAN key (asserted regression) | `real-pipeline` |
+| Rest-frame identity / clipping | Un-premultiply error ≤ 6e-8 on synthetic fringe; real rooftop identity 0.00087 mean, 0.00013 hot fraction vs gate 0.005 | `plates`, `qc`, `real-pipeline` |
+| Temporal boil / flicker | Flicker mean/max along the camera path; rooftop 0.0060/0.0087 vs gates 0.010/0.020; rigid plates | `qc`, `real-pipeline` |
+| Invented fill / disocclusion | `exposed_fill` 0.0048 on rooftop vs gate 0.050; only the solid matte core is row-filled | `qc`, `real-pipeline` |
+| Compute ceiling | 0.181 s/frame at 1280×720 for the 19.5 s scene; 0.231 s/frame random single shot | `25_BUILD_LOG.md` §15.6–15.7 |
+| Semantic ordering drift | `+N` priors, prior blending, guard ring, drop-below verified | `semantic`, `plates` |
+| CLIP tokenizer replacement | Canonical ids, 77-token pad, prompt sensitivity | `real-assets` |
+
+Risks that **no test closes**: system RAM still unmeasured; training is
+blocked (Smart App Control, no admin); identity across shots relies on
+prompt+seed; licences are not machine-audited (SegFormer-B0 HF licence field
+empty; Anything V5 OpenRAIL-M); human time (~700–1,100 hours to a 30-minute
+film) is untouched by any of this. Kill criteria in §19.7 remain unchanged;
+a green matrix means the small implemented slice behaves as specified, not
+that the project risks are retired.
+
+**What verifies this document.**
+
+- `real-pipeline` (10), `qc` (8), `plates` (14), `semantic` (17),
+  `real-models` (10), `cli` (7) cover the rows above that have code.
+- `selftest.py` covers the earlier defects (fog depth double-count, seam
+  continuity, un-premultiply).
+- Not covered: RAM, licences, training feasibility, identity quality, human
+  effort.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

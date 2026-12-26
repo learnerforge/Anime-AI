@@ -116,3 +116,66 @@ Written down so they can be refused politely later:
 | L5 | Film | 30 min, coherent emotional arc |
 
 Each level has a gate in `17_ROADMAP.md`. **Nothing advances until the current gate passes with a human reviewer who did not build it.**
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The narrow end of the scope runs end to end: a generated
+keyframe becomes a 2.5D layered shot (plates, matte, per-pixel depth, camera,
+fog/dust/grade), shots are cut into an edited scene and encoded at 1280×720 /
+24 fps. Nothing in `engine/` targets combat or action content; the content
+comes from prompts (four scene keys plus one random emotional-prompt case).
+What is *not* built: the emotion model, the character actor, the director, and
+anything that would reach levels L3–L5 of the success ladder. The levels that
+are demonstrably reachable today with borrowed pre-trained ONNX models are a
+moving single shot (L1) and a multi-shot scene with dips and cuts (L2).
+
+**What verifies this document.**
+
+- `real-pipeline` builds real shots from the generated keys and asserts they
+  pass the QC gate; `qc` covers the gate itself; `render` covers encoding,
+  twos, and scene mixing; `scene` covers cut/dissolve/dip timing.
+- The measured artifacts are `E:\am\work\scene4\scene.mp4` (19.5 s, four
+  shots, 468 unique frames, 1280×720) and the random-prompt 4 s shot in
+  `E:\am\work\random\random.mp4`.
+- Scope discipline is verified only negatively — there is no combat/action
+  module in `engine/anime_mind` — not by any test of artistic value.
+- Not covered: "emotion-first" as a creative claim, L3–L5 of the ladder.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

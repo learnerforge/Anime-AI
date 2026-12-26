@@ -210,3 +210,70 @@ A dataset is not usable until it passes:
 5. **Human spot-check:** 100 random frames reviewed; < 5% unusable.
 6. **Licence audit:** every Tier A asset traceable to a document or a purchase.
 7. **Reproducibility:** a script can rebuild the frame set from the manifest and match hashes.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** No corpus ingestion or provenance database is implemented.
+The only data the runtime holds is Tier A by construction: four generated keys
+(`sc_road.png`, `sc_station.png`, `sc_classroom.png`, `sc_rooftop.png`,
+768×448, seeds 11/22/33/44) produced by Anything V5 through `tools/keys.py`,
+plus one random-prompt case (`rand_39861.png`, seed 39861, with `case.txt`,
+`sheet.json`, `scene.json`, `sheet.png`, `random.mp4` and metrics). Each run
+writes `keys.json` with prompt, negative, steps, cfg, size, seed, per-stage
+timings, providers, file and wall time; prompts containing `{character}`
+expand from the sheet's `character` block, and environment prompts do not
+inherit the character seed. Nothing from Tier B or C has been ingested, and
+there is no data licensing or spot-check tooling.
+
+**What verifies this document.**
+
+- `real-assets`: the four keys decode at 768×448 with non-trivial variance;
+  `keys.json` has the expected seeds and order and records DirectML as the
+  provider; `keys_example.json` resolves to exactly the recorded prompts and
+  seeds; the rooftop prompt is confirmed expanded (no `{character}` left).
+- `real-assets`: the random case's key, `case.txt` text and 4.0 s scene spec
+  are intact.
+- `cli`: `keys.py` skips existing files without loading SD15, writes the
+  manifest with `skipped: true`, and fails loudly when `{character}` has no
+  character description.
+- Not covered: ingest, storage tiers, licensing audit, corpus scale, human
+  spot-checks — none exist in code.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

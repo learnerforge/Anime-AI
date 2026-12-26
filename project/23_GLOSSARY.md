@@ -400,3 +400,70 @@ The per-pixel depth used by the renderer; `depth16` is how synthetic ground trut
 | `P1…P24` | problems (`03_PROBLEMS.md`) |
 | `R1…R28` | risks (`19_RISKS.md`) |
 | `T1…T7` | trained models (`15_TRAINING.md`) |
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The runtime and test matrix use these terms; each maps to
+code and a test group.
+
+| Term | Meaning in the working code | Where |
+|---|---|---|
+| **nearness** | 0 = farthest, 1 = camera plane; Depth Anything's inverse depth is used without sign flip | `layers`, `plates`, `real-models` |
+| **plate order** | 0 = farthest, drawn first; backplate is order 0 | `parallax`, `plates` |
+| **backplate** | the key itself, opaque at nearness 0, with the solid subject core row-interpolated behind (`fill_behind`, `hole_below = 0.5`) | `plates`, `qc` |
+| **matte_key** | the unenhanced cover-fit key (`fit(raw, size, mode="cover")`) that ISNet sees; never the Real-ESRGAN/sharpened delivery key | `real-pipeline`, `real-models` |
+| **drop_below** | plate-build threshold (0.02): semantic regions whose nearness is below it are not emitted as separate plates | `plates`, `semantic` |
+| **identity error** | difference between the zero-camera rest frame and the delivery key: mean, p99, max, hot fraction (pixels > 0.2) | `qc`, `real-pipeline` |
+| **flicker** | mean / p95 / max absolute difference between consecutive sampled frames along the camera path, effects off | `qc`, `real-pipeline` |
+| **invented mask** | pixels where `fill_behind` replaced the key in the backplate | `qc` |
+| **exposed fill** | fraction of the frame where a moved nearer plate reveals invented backplate pixels | `qc`, `real-pipeline` |
+| **shot QC** | `measure_shot` run per shot by `scene.py --qc`; exits non-zero on any threshold breach; stored as `per_shot[].qc` | `qc`, `cli` |
+| **key sheet** | JSON input to `tools/keys.py` (prompts, seeds, size, steps, cfg, optional `{character}`); outputs images + `keys.json` | `cli`, `real-assets` |
+| **scene edit list** | JSON input to `scene.py` with shots, camera, amp, and per-shot transition (`cut`, `dip`, `dissolve`) | `scene`, `real-assets` |
+| **synthetic / real case** | named test case in `tools/testcases.py`; synthetic needs no model files, real loads `E:\am` models and keys (skips if absent) | `cli`, all groups |
+| **skip vs fail** | a real case with missing files reports `skip`; an assertion breach reports `fail` and exits non-zero | `testcases.py` |
+
+**What verifies this document.**
+
+- Every term in the table is asserted by the named group beside it. The
+  original production/anime vocabulary in the rest of this glossary is
+  unchanged and is not code-tested.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

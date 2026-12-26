@@ -374,3 +374,74 @@ Run on every write; reject the object if any fails.
 - `schema_version` on every object; migrations are scripts, never manual edits.
 - The **cue vocabulary** is versioned separately (`cues_v3.json`) because changing it invalidates labels.
 - If a label changes meaning, create a new field. Never silently redefine one — six months of training data will become noise and you will not notice for weeks.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** No annotation database, JSON Schema or validator exists in
+`engine/`. The only structured contracts that are implemented and tested are
+two JSON files:
+
+- **Scene edit list** (`engine/examples/scene_example.json`): `size`, `fps`,
+  default `transition`, `dip_colour`, `layers`, `sharpen`, `fog`, `dust`,
+  `grain`, `tile`, and `shots[]` with `image`, `seconds`, `camera`, `amp` and
+  an optional per-shot `transition` (`cut`, `dip` + seconds, `dissolve` +
+  seconds, or a bare number meaning a dissolve).
+- **Key sheet** (`engine/examples/keys_example.json`): `size`, `steps`,
+  `cfg`, `negative`, optional `character` (`name`, `seed`, `description`),
+  and `keys[]` with `file`, `seed`, `prompt`; output manifest `keys.json`.
+
+Shot-level, frame-level, layer-level and emotion-event annotations described
+in this document are specification only. Performance-curve and cue-vocabulary
+fields are not read by any code.
+
+**What verifies this document.**
+
+- `scene` (14 cases): transition parsing (case-insensitive kinds, bare
+  numbers, zero/negative as cut, unknown kind rejected), layout arithmetic
+  (cuts end to end, dip half/half without overlap, dissolve overlap, rejects
+  dissolve ≥ shot or dip half > shot), mixed timeline hand calculation, and
+  the weight/background convex combination sampled over 601 times.
+- `render` rejects shots of mismatched delivery size before encoding.
+- `real-assets` confirms `scene_example.json` still describes the 19.5 s
+  four-shot scene with `[dip, cut, dip]` transitions and `keys_example.json`
+  resolves prompts and seeds to the recorded manifest.
+- Not covered: the annotation schema itself.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

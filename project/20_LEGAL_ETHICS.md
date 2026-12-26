@@ -163,3 +163,75 @@ The provenance schema in `05_DATA_STRATEGY.md` is what makes this possible in ho
 ## 20.13 The ethical core
 
 The project's own thesis is that emotion, restraint and direction are what make anime worth watching. The ethical stance follows from it: **use the machine to make something that could not otherwise exist, not to imitate something that already does.** That single principle resolves most of the cases in this document without needing a lawyer.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The working system installs six pre-trained ONNX models in
+`E:\am\models` and generates keyframes with Anything V5. No anime footage has
+been ingested, no training corpus exists, no voice cloning or likeness model
+runs, and no cloud service or third-party API is called. The keys manifest
+(`keys.json`) records prompt, negative, steps, cfg, size, seed, timings,
+provider and file — provenance for what was generated, but **not** a licence
+field. The rendered MP4s in `E:\am\work` are test artifacts, not a released
+film; the policy in §20.3 (Tier A clean path, disclosure, no non-commercial
+checkpoint in a shipped release) still has to be applied before anything is
+published.
+
+Licence notes for the installed stack: Anything V5 — CreativeML OpenRAIL-M
+(use restrictions apply); Real-ESRGAN anime weights — BSD-3-Clause; RIFE — MIT;
+Depth Anything V2 Small — Apache-2.0; ISNet-anime (`skytnt/anime-seg`) —
+Apache-2.0; SegFormer-B0 ADE20K (`Xenova/segformer-b0-finetuned-ade-512-512`,
+weights from `nvidia/segformer-b0-finetuned-ade-512-512`) — HF licence field is
+empty, **confirm before shipping**.
+
+**What verifies this document.**
+
+- `real-assets`: the required ONNX files exist and are sized (475.1 MB
+  required; ~1.6 GB on disk with the extra VAE encoder), DirectML is the
+  runtime, the four keys and manifest match the sheet, the tokenizer files
+  come from the Anything V5 export, and the random case is recorded.
+- `real-models` / `real-pipeline`: the installed models actually run on this
+  machine (so the licence list describes what is really in use, not a wish
+  list).
+- Not covered: licence compliance itself — no test reads licence files or
+  audits output against OpenRAIL-M use restrictions. That remains a human
+  review step.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

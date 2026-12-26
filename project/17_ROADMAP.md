@@ -192,3 +192,73 @@ Six months from now you will not remember why, and you will be tempted to re-lit
 - Week 32: five minutes that holds attention.
 
 If any of those is missing, the schedule is lying and you should trust the artefact, not the plan.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state against the phase plan.**
+
+| Phase | State today | Evidence |
+|---|---|---|
+| **P0 Environment** | **Done.** `E:\am` layout, Python 3.11.9 venv, pinned requirements, six ONNX models (1.60 GB), DirectML provider, selftest, 176-case matrix | `real-assets` 7 cases; `cli` |
+| **P1 Data engine** | **Not started.** No ingest code exists | none |
+| **P2 Corpus / emotion validation** | **Not started.** No corpus, no annotations | none |
+| **P3 Synthetic renderer + TOON-DEPTH** | **Partial.** 2.5D renderer, camera, atmosphere, semantic plates work with borrowed Depth Anything V2 Small; the custom TOON-DEPTH is not trained | `camera`, `parallax`, `atmosphere`, `semantic`, `plates`, `real-models` depth |
+| **P4 Character system** | **Partial.** ISNet matte → one rigid subject plate, un-premultiply, row-fill backplate; `{character}` prompt/seed template. No LoRA, expression bank, rig or cross-shot identity gate | `real-pipeline` matte/shot, `identity`, `plates` |
+| **P5 First shot** | **Partial.** Four generated keys → 19.5 s four-shot scene, 468 unique frames at 1280×720 / 24 fps in 84.8 s, QC PASS on all four shots; one random-prompt 4 s shot also QC PASS. Not the scripted performance of `18_FIRST_OUTPUT.md` | `real-pipeline`, `real-assets`, `render`, `scene`, `qc` |
+| **P6 Sound** | **Not started.** Rendered MP4s are silent | none |
+| **P7 Director / emotion engine** | **Not started.** Only the edit list (cut/dissolve/dip) exists | `scene` (primitives only) |
+| **P8 Film** | **Not started** | none |
+
+The gate discipline of this roadmap is mirrored by the test matrix: each
+implemented phase has a command that must pass before work continues — the
+synthetic suite before a commit, `--real` before a pipeline change is claimed
+on this machine, and `scene.py --qc` before a shot is accepted. Phases that
+have no code have no tests; the "Working state" paragraphs in the individual
+documents state that explicitly.
+
+**What verifies this document.**
+
+- `real-assets`: models, keys, manifests, examples, random case, tokenizer.
+- `real-models`: every borrowed model's forward behaviour.
+- `real-pipeline`: real shot builds and QC on four stacks.
+- `cli`: the entry points and `--list` totals.
+- Not covered: P1/P2/P6/P7/P8, because they do not exist yet.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

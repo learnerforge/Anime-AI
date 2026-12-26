@@ -5,9 +5,10 @@ compositor is cheap, so it is far better to render at delivery resolution than
 to upscale 96 frames.
 
 Tiling exists because the full graph at 768x432 -> 3072x1728 needs ~1.4 GB of
-activations on top of weights. Tiles are padded by reflection and only the
-non-overlapping interior is kept, which removes the seam ring that plain
-tiling leaves behind.
+activations on top of weights. Each tile is run with ``overlap`` input pixels
+of context on its interior sides and only the non-overlapping interior of the
+tile output is copied, which removes the seam ring that plain tiling leaves
+behind. Real image edges stay at the tile edge (no padding is added).
 """
 from __future__ import annotations
 
@@ -58,18 +59,25 @@ class RealESRGAN:
         if h * w <= self.tile * self.tile:
             return self._run(rgb)
         out = np.empty((h * s, w * s, 3), np.float32)
-        step = self.tile - 2 * self.overlap
+        step = max(1, self.tile - 2 * self.overlap)
         for y0 in range(0, h, step):
             for x0 in range(0, w, step):
-                y1, x1 = min(y0 + self.tile, h), min(x0 + self.tile, w)
-                # widen to a full tile where possible, then clamp inside the image
-                ty0 = max(0, min(y1 - self.tile, h - self.tile)) if h > self.tile else 0
-                tx0 = max(0, min(x1 - self.tile, w - self.tile)) if w > self.tile else 0
-                ty1 = min(h, ty0 + self.tile)
-                tx1 = min(w, tx0 + self.tile)
+                # [y0, y1) x [x0, x1) is the non-overlapping output partition.
+                y1, x1 = min(y0 + step, h), min(x0 + step, w)
+                # Centre each tile on its partition with `overlap` input pixels
+                # of context on every side that is not a real image edge, then
+                # shift back inside the frame so tiles are full size when the
+                # image is larger than one tile. Only the partition is copied,
+                # so tile-border artifacts never reach the output.
+                ty0 = max(0, y0 - self.overlap)
+                tx0 = max(0, x0 - self.overlap)
+                if h > self.tile:
+                    ty0 = min(ty0, h - self.tile)
+                if w > self.tile:
+                    tx0 = min(tx0, w - self.tile)
+                ty1, tx1 = min(h, ty0 + self.tile), min(w, tx0 + self.tile)
                 tile = rgb[ty0:ty1, tx0:tx1]
                 up = self._run(tile)
-                # copy only the requested region, in output coordinates
                 oy0, ox0 = (y0 - ty0) * s, (x0 - tx0) * s
                 oy1, ox1 = oy0 + (y1 - y0) * s, ox0 + (x1 - x0) * s
                 out[y0 * s:y1 * s, x0 * s:x1 * s] = up[oy0:oy1, ox0:ox1]

@@ -185,3 +185,68 @@ Week 8     first 12 s shot end-to-end
 ```
 
 If week 8 produces a shot that passes the identity gate and the readability test, the project is real. If not, the failure will tell you exactly which layer to fix, and that is worth more than another month of model shopping.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** **No training can run on this machine and none has run.**
+Windows Smart App Control blocks the unsigned DLLs PyTorch needs
+(`WinError 4551`) and there is no admin to change it; the whole stack is ONNX
+Runtime + DirectML + NumPy/OpenCV. None of T1–T7 (TOON-DEPTH, emotion critic,
+identity embedder, preference head, etc.) exists as code or weights; no
+training dataset has been ingested. What exists is the borrowed pre-trained
+stack (six ONNX files, ~1.6 GB on disk; eight required graphs = 475.1 MB)
+running forward inference, plus deterministic key generation and the 2.5D
+runtime. Every VRAM/wall-clock figure in this document is an estimate, not a
+measurement.
+
+**What verifies this document.**
+
+- `real-assets`: all eight required ONNX graphs are present and sized
+  (475.1 MB required), DirectML and CPU providers are available in ORT 1.24.4,
+  and the six pre-trained models load and run via `real-models` /
+  `real-pipeline`.
+- `real-models`: forward behaviour of the borrowed models only (SD15 text and
+  1-step UNet/VAE, Depth Anything, Real-ESRGAN, RIFE), with no gradient or
+  optimiser involved.
+- Not covered: any training loop, loss, dataset, checkpoint or fine-tuned
+  weight — none exist. Training tests can only be written once training is
+  possible on some machine.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

@@ -200,3 +200,69 @@ RAM was not measurable via the shell in this environment (WMI was unavailable). 
 ## 2.8 The feasibility sentence
 
 > On this machine you can build a system that *understands* anime and *produces* a convincing 10–20 second emotional shot, and you can train your own anime depth model and character/emotion models to support it. You cannot, on this machine, produce a 30-minute film in a month — and no hardware purchase changes that, because the binding constraint is the pipeline, not the GPU.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The throughput numbers that this document estimated are now
+measured for the implemented pipeline on the same machine: key generation
+**43–62 s** per 768×448 key at 26 steps (1.6–2.7 s per UNet step, int8 ONNX on
+DirectML); shot build (upscale + depth + matte + SegFormer + plates)
+**2.3–3.0 s** fresh (6.1 s on the random case); compositing **0.181 s/frame**
+for the 19.5 s, 1280×720, 24 fps four-shot scene (468 unique frames in 84.8 s,
+0.23× realtime) and 0.231 s/frame on the random 4 s single shot. Depth runs
+0.34–0.66 s warm; ISNet ~0.2 s per key; RIFE ~1 s/frame (unused). Still
+**unmeasured**: system RAM, and every number in the ingest/training sections —
+neither pipeline exists in code.
+
+**What verifies this document.**
+
+- `real-models` times 1-step SD sampling at 64×64 (0.5–1.4 s per call),
+  depth input (518×882 for a 768×448 key), RIFE at 64×64, and the Real-ESRGAN
+  tile-vs-whole comparison.
+- `real-pipeline` builds three real shots (rooftop semantic, rooftop
+  `--no-matte`, road depth-band) plus an environment key and runs QC on each.
+- `render` and `scene` run synthetic 0.5 s shots and two-shot scenes at small
+  sizes to keep the fast suite fast; they verify throughput accounting
+  (`render_s`, `s_per_frame`, `realtime_x`) rather than absolute speed.
+- `cli` verifies `selftest.py` (60 checks) and the command-line entry points.
+- Not covered: any ingest or training throughput figure, because neither
+  exists yet.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

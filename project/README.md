@@ -10,15 +10,16 @@ Documentation set v0.1 — written 2026-12-10 against the machine it has to run 
 
 | Item | State |
 |---|---|
-| Documentation | Complete (this folder) |
-| Code | Working runtime in `engine/` — see `25_BUILD_LOG.md` |
-| Data | Reference stills only |
-| Models | 3 pre-trained ONNX models in use; none trained |
+| Documentation | Complete (this folder); every document ends with its verification map against the running code |
+| Code | Working runtime in `engine/` — keyframe → upscale → depth → matte → semantic plates → 2.5D parallax/fog → edited scene → MP4 |
+| Data | 4 deterministically generated keys (`engine/examples/keys_example.json`) + 1 random-prompt case, in `E:\am\work`; no training corpus ingested yet |
+| Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none trained |
+| Tests | **176 named cases, all passing** (`engine/tools/testcases.py`: 149 synthetic + 27 real-model) plus the 60-check `engine/tools/selftest.py` gate |
 | Hardware | RTX 3050 Laptop, 6 GB VRAM, 20 threads, 316 GB free on E: |
 
 This folder is the **specification**, not a claim of implementation. Every number in it is either measured on this machine, taken from a published source (see `24_BIBLIOGRAPHY.md`), or explicitly labelled as an estimate.
 
-**`25_BUILD_LOG.md` is the exception**: it is a record of what was actually installed, run and measured, including the failures. Where it contradicts an earlier document, it is correct.
+**`25_BUILD_LOG.md` is the exception**: it is a record of what was actually installed, run and measured, including the failures. Where it contradicts an earlier document, it is correct. §16 of the build log records the development test matrix, and the closing section of each document states what is implemented today, which test group verifies it, and what remains a plan.
 
 ---
 
@@ -115,3 +116,62 @@ OS      Windows (WDDM)
 ```
 
 Every VRAM figure, batch size and wall-clock estimate in this documentation is calibrated to **6 GB usable**, not to a 24 GB workstation. Where a design would need more, it says so and gives the upgrade path.
+
+---
+
+## Development test workflow
+
+The working code in `engine/` is checked by one named-case matrix,
+`engine/tools/testcases.py`, against the installed stack in `E:\am` (Python
+3.11.9 venv, ONNX Runtime 1.24.4 DirectML, no PyTorch, 6 ONNX models in
+`E:\am\models`, 4 generated keys in `E:\am\work\gen`). Measured 2026-12-26:
+
+| Command | Scope | Result |
+|---|---|---|
+| `E:\am\.venv\Scripts\python.exe engine\tools\testcases.py` | 149 synthetic cases, no model files, no GPU needed | 149 passed in ~6 s |
+| `... testcases.py --real --json E:\am\work\tests\report.json` | adds 27 real-model integration cases | **176 passed, 0 skipped, 0 failed in ~62 s** |
+| `... testcases.py --group <substring>` / `--real-only` / `--list` / `--verbose` / `--keep` | one group, only real cases, list names, tracebacks, keep scratch files | — |
+| `E:\am\.venv\Scripts\python.exe engine\tools\selftest.py` | legacy regression gate (also one case in `cli`) | 60 checks, all pass |
+
+Groups and counts — synthetic: `image_ops` 9, `camera` 11, `parallax` 20,
+`atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
+`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7. Real:
+`real-assets` 7, `real-models` 10, `real-pipeline` 10. Synthetic cases raise
+nothing from the disk outside `E:\am`; real cases skip (not fail) when a model
+or key is missing, so the synthetic suite is the commit gate and `--real` is
+the release gate on this machine.
+
+### What each document is verified by
+
+| Document | Implemented today | Primary test groups |
+|---|---|---|
+| `01_VISION.md` | scope enforced by what exists: 2.5D emotion-first pipeline, no action/combat code; engine plays a 19.5 s generated-key scene | `real-pipeline`, `scene`, `qc` |
+| `02_FEASIBILITY.md` | measured timings on this machine (key 43–62 s, build 2.3–3.0 s, render 0.181 s/frame at 720p); RAM still unmeasured | `real-models`, `render`, `cli` |
+| `03_PROBLEMS.md` | mitigations that have code and measurements: P1 architecture, P5 identity template, P6 flicker, disocclusion/QC, matte leak | `qc`, `plates`, `real-pipeline`, `identity` |
+| `04_ARCHITECTURE.md` | modules exist for keyframe, upscale, depth, matte, semantic plates, parallax, atmosphere, scene, render, QC; data engine/trainer do not | all groups |
+| `05_DATA_STRATEGY.md` | provenance manifest for generated keys only (`keys.json`: prompts, seeds, settings, providers); no corpus ingested | `real-assets`, `cli` |
+| `06_INGEST_PIPELINE.md` | not implemented in `engine/`; only key generation/manifest and contact-sheet tooling exist | `cli` (tooling only) |
+| `07_ANNOTATION_SCHEMA.md` | no JSON schema code yet; only implemented structured contract is the scene edit list | `scene`, `real-assets` |
+| `08_EMOTION_MODEL.md` | not implemented; no critic or emotion labels in code | — (plan only) |
+| `09_DEPTH_MODEL.md` | borrowed Depth Anything V2 Small runs on ONNX/DirectML; custom TOON-DEPTH not trained | `real-models` depth, `plates`, `real-pipeline` |
+| `10_WORLD_3D.md` | 2.5D plates, parallax camera, per-pixel fog, dust, bloom, grade, disocclusion measurement | `camera`, `parallax`, `atmosphere`, `render`, `qc` |
+| `11_CHARACTER_SYSTEM.md` | ISNet matte → one rigid subject plate; `{character}` prompt/seed template; no LoRA, expression bank or 3D proxy | `real-pipeline` matte/shot, `identity`, `plates` |
+| `12_GENERATION.md` | SD1.5 int8 ONNX sampler with custom CLIP BPE and DDIM; 43–62 s per 768×448 key; no video diffusion | `real-models`, `tokenizer`, `ddim`, `real-assets` |
+| `13_DIRECTOR.md` | no beat-sheet planner or retake critic; implemented directorial primitives are the edit list (cut/dissolve/dip) and timeline mix | `scene`, `render` |
+| `14_AUDIO.md` | not implemented; rendered MP4s are silent | — (plan only) |
+| `15_TRAINING.md` | no training possible on this machine (Smart App Control, no admin); only borrowed ONNX models run | `real-assets`, `real-models` |
+| `16_EVALUATION.md` | automatic gate implemented: identity, flicker, exposed-fill thresholds plus 176-case matrix; human rubric not implemented | `qc`, `scene --qc`, `real-pipeline` |
+| `17_ROADMAP.md` | P0 environment done; P3/P5 partial (semantic plates, 19.5 s 4-shot scene); P1/P2/P4/P6–P8 pending | all |
+| `18_FIRST_OUTPUT.md` | today's artifact is the 19.5 s four-key scene at 1280×720/24 fps + one random-prompt 4 s shot, not yet the scripted 28 s v0.1 | `real-assets`, `real-pipeline`, `render`, `cli` |
+| `19_RISKS.md` | several technical risks now measured (tile seams, matte leak, un-premultiply, rest identity, exposed fill); RAM, licences, identity, training still open | `real-pipeline`, `qc`, `plates` |
+| `20_LEGAL_ETHICS.md` | licence notes per installed model; no training data; tests check presence, not licence compliance | `real-assets` |
+| `21_TOOLING.md` | exact env and pins: Python 3.11.9, numpy 2.4.6, opencv-headless 5.1.0.95, onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0 | `cli`, `real-assets` |
+| `22_BUDGET.md` | $0 spent; 6 models ~1.6 GB on E:; 149 synthetic cases in ~6 s, 176 with real in ~62 s | all |
+| `23_GLOSSARY.md` | terms for the implemented pipeline (nearness, plate order, backplate, matte, QC metrics, test matrix) | — |
+| `24_BIBLIOGRAPHY.md` | model cards/sources for the 6 installed ONNX models; SegFormer licence still to confirm | `real-assets`, `real-models` |
+| `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed | all |
+
+Workflow rule for future changes: run the synthetic suite before every
+commit (it is the fast gate) and `--real` before claiming a pipeline change
+works on this machine; when a case fails, fix the engine or the expectation,
+then update the relevant document's closing section if behaviour changed.

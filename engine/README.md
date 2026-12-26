@@ -29,6 +29,7 @@ frame to composite**, depending on how loaded the machine is.
 | Shot QC (identity, flicker, exposed fill) | `anime_mind/qc.py` | `scene.py --qc`, gates retakes |
 | Frame interpolation (RIFE) | `anime_mind/interp.py` | works, ~1 s/frame, currently unused |
 | Regression gate | `tools/selftest.py` | 60 checks, no GPU needed |
+| Development test matrix | `tools/testcases.py` + `cases_core.py`, `cases_stack.py`, `cases_real.py` | **176 named cases, all passing** (149 synthetic, 27 real-model) |
 
 ## Setup
 
@@ -107,15 +108,88 @@ E:\am\.venv\Scripts\python.exe engine\tools\sheet.py ^
 
 ## Test
 
+Two layers: a fast regression script and the full named-case matrix. Both
+exit non-zero on failure.
+
 ```bat
+:: 1. named development matrix — 149 synthetic cases, no model files, no GPU (~6 s)
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: 2. full matrix — adds 27 real-model cases on E:\am\models + generated keys (~62 s total)
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: options: one group, only real cases, list all names, tracebacks, keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group semantic --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: 3. the original 60-check regression gate (also run as a case in the `cli` group)
 E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
 ```
 
-60 checks over the tokenizer, the DDIM schedule, the plate split, semantic
-regions/plates, shot QC, the identity prompt template, the scene timeline and
-the compositor. No model files or GPU required, so it can gate every commit.
-It has already caught real bugs: depth field double-counting the backplate
-(which inverted the fog), broken seam continuity in the hole fill, and a
+**Measured 2026-12-26:** synthetic **149 passed / 0 failed in ~6 s**; with
+`--real` **176 passed / 0 skipped / 0 failed in ~62 s** (report at
+`E:\am\work\tests\report.json`). `selftest.py`: 60 checks, all pass.
+
+### Matrix layout
+
+| File | Registers | Count |
+|---|---|---|
+| `tools/testcases.py` | Runner, registry, CLI (`--real`, `--real-only`, `--group`, `--list`, `--json`, `--verbose`, `--keep`), `Skip` handling, per-case scratch dir | — |
+| `tools/cases_core.py` | `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3 | 74 synthetic |
+| `tools/cases_stack.py` | `semantic` 17, `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7 | 75 synthetic |
+| `tools/cases_real.py` | `real-assets` 7, `real-models` 10, `real-pipeline` 10 | 27 real |
+
+Synthetic cases build tiny arrays in memory, write MP4s/PNGs to a temporary
+directory (removed unless `--keep`), and test the real CLI entry points
+(`selftest.py`, `scene.py --help`, `keys.py`, `sheet.py`, `demo_still.py`).
+They need FFmpeg for the encoder cases but never a model file.
+
+Real cases load the ONNX sessions on DirectML (sessions are cached across
+cases), read the four keys in `E:\am\work\gen`, and build real shots. Any
+missing model or key raises `Skip`, so a clean clone reports them as skipped
+rather than failed. They verify:
+
+- **`real-assets`** — the 8 required ONNX graphs are present (~475 MB
+  required; ~1.6 GB on disk with the extra VAE encoder), DirectML is
+  available, the four keys and `keys.json` match, `keys_example.json` resolves
+  to the recorded prompts/seeds, `scene_example.json` still describes the
+  19.5 s / 4-shot scene, the random case (seed 39861) is intact, and the CLIP
+  tokenizer gives canonical ids (`[49406, 320, 1125, 539, 320, 2368, 49407]`
+  for "a photo of a cat"), pads to 77, round-trips words, and is prompt-sensitive.
+- **`real-models`** — DDIM(26) is 999..0; SD1.5 text encoder is deterministic
+  and prompt-sensitive (shape `(1, 77, 768)`); sizes not divisible by 64 are
+  rejected; 1-step 64×64 sampling is deterministic for a seed and differs
+  across seeds; CFG and non-CFG branches both run; Depth Anything returns a
+  bounded, deterministic inverse-depth map with input /14; Real-ESRGAN tiled
+  upscale matches whole-image output (tile diff 0.0035, brightness shift
+  8.6e-05 on the synthetic key); RIFE maps identical frames to themselves
+  (err 0.0002) and interpolates between different frames.
+- **`real-pipeline`** — `prepare_key` returns plain==`matte_key` with
+  upscaling off and keeps `matte_key` plain while the delivery key is enhanced;
+  ISNet on the plain rooftop key covers 24.05 % (in the 15–35 % window) and
+  leaks to 72.78 % on the sharpened ESRGAN key (the documented failure mode);
+  SegFormer labels 13 ADE20K classes with agreement 1.0000; `Shot.build` on
+  the rooftop yields 5 plates `[backplate, building, building+1, floor+1,
+  subject]` with subject 24.1 % and **passes QC** (identity 0.00087, hot
+  0.00013, flicker 0.0060/0.0087, exposed fill 0.0048); `--no-matte`,
+  depth-band fallback, and an environment key with matte enabled each build
+  and pass QC.
+
+### Bugs the matrix caught while it was being written
+
+| Bug | Effect | Fix |
+|---|---|---|
+| `semantic.prior_for` stripped only a trailing `+`, so `"sky+4"` missed the table | every `+N` region fell back to `DEFAULT_PRIOR` 0.45 | split on `+` and strip whitespace (`semantic.py`) |
+| `semantic.regions` could emit duplicate region names when a merged group collided with a single component | ambiguous plate/report names | dedupe with the next free `+k` suffix (`semantic.py`) |
+| `RealESRGAN.upscale` copied each tile up to its full border instead of only the interior partition | interior seams and a ~2.5 % brightness shift under tiling (mean diff 0.033 vs whole image) | centre each tile with `overlap` context and copy only its non-overlapping partition (`upscale.py`); diff drops to 0.0035, shift 8.6e-05 |
+| CLIP BPE tokenises punctuation as its own `</w>` token | `decode(encode("sunset, soft rain!"))` canonicalises to `"sunset , soft rain !"` — expected CLIP behaviour, not a bug | documented and asserted in the tokenizer case |
+
+A few earlier engine bugs were already caught by `selftest.py` and are
+recorded in `../project/25_BUILD_LOG.md`: depth field double-counting the
+backplate (inverted fog), broken seam continuity in the hole fill, and a
 subject plate that was not un-premultiplied against the backplate.
 
 ## Conventions

@@ -65,7 +65,8 @@ DEFAULT_PRIOR = 0.45
 
 
 def prior_for(name: str) -> float:
-    return PRIOR.get(name.strip().rstrip("+").split("+")[0], DEFAULT_PRIOR)
+    base = name.strip().split("+")[0].strip().rstrip("+").strip()
+    return PRIOR.get(base, DEFAULT_PRIOR)
 
 
 class SegFormer:
@@ -270,8 +271,17 @@ def regions(labels: np.ndarray, disp: np.ndarray, names: dict[int, str] | None =
                                      else floor * 0.5)
 
     out = []
+    used: set[str] = set()
     for e in entry:
         name = e[1] if e[5] == 1 else f"{e[1]}+{e[5] - 1}"
+        if name in used:
+            # Separate components of one class (or a merged group colliding with
+            # one) must still be distinguishable in reports and plate lists.
+            base, k = name, 1
+            while f"{base}+{k}" in used:
+                k += 1
+            name = f"{base}+{k}"
+        used.add(name)
         out.append(Region(name=name, mask=e[2], nearness=e[0],
                           coverage=e[4] / npix, confidence=e[3], soft=e[6]))
     return out, field

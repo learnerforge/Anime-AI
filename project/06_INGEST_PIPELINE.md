@@ -227,3 +227,65 @@ Before building the whole thing, prove the loop on **one 24-minute episode**:
 6. open the DB and query "all shots 2–8 s, one character, medium shot, interior".
 
 If that query returns 40 good shots, the data engine works. Everything else is repetition at scale.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** This pipeline is **not implemented** in `engine/`. There is
+no video probe/register, shot detection, frame sampling, quality filter, audio
+separation or Whisper transcription code. The only adjacent tooling that
+exists is `engine/tools/keys.py` (deterministic keyframe generation with a
+manifest), `engine/tools/sheet.py` (contact sheet from an encoded video via
+FFmpeg) and `engine/tools/download.py` (model downloads). The working data path
+runs in the opposite direction: generated keys → shots → scene, not anime
+video → structured data.
+
+**What verifies this document.**
+
+- `cli`: `sheet.py --help`, `keys.py --help` and `demo_still.py --help` exit
+  cleanly; `keys.py` skip-path writes the manifest without a model; the bad
+  sheet case exits non-zero with a readable message.
+- `render` decodes encoded MP4s back with OpenCV to check frame counts and
+  size, which is the only video-reading assertion in the suite.
+- No case tests shot detection, sampling, filtering, demucs, Whisper or the
+  directory contract of §6.1, because none of that code exists. The section
+  remains a plan until a data-engine phase is built and receives its own test
+  group.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

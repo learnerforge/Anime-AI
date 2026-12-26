@@ -299,3 +299,84 @@ Written down now so they are not rationalised later:
 - If 500 annotated clips cannot be produced in 60 hours of work, reduce to 150 and accept a weaker critic.
 - If per-shot GPU time exceeds 45 minutes at 640×360, the architecture is wrong; redesign before adding shots.
 - If more than 70% of shots are rejected after three retakes, the shot grammar is wrong; simplify the cinematography, not the model.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** Problems with code and a measurement behind them today:
+
+- **P1 (compute ceiling / architecture trap).** The 2.5D layered path avoids
+  per-frame diffusion: 0.181 s/frame at 1280×720 for a five-to-six-plate
+  scene, measured over 468 frames.
+- **P5 (character identity drift).** Only mitigated, not solved: the
+  `{character}` prompt template with a fixed character seed in
+  `anime_mind/identity.py` plus deterministic keys; no face/identity model.
+- **P6 (temporal consistency / line boil).** The shot QC flicker metric
+  measures structural frame-to-frame change along the camera path; the subject
+  is one rigid plate so it does not internally deform.
+- **Disocclusion / invented pixels.** The backplate is row-filled only under
+  the solid matte core (`matte >= 0.5`), and `exposed_fill` measures how much
+  of it actually becomes visible; rest frames reproduce the key.
+- **Matte leak on busy backgrounds.** ISNet now runs on the unenhanced
+  `matte_key`; the 72.78 % vs 24.05 % coverage leak is asserted as a
+  regression case, and the rooftop shot passes QC at 24.1 % subject coverage.
+- **Un-premultiplication / clipping.** The subject plate un-premultiplies
+  against the backplate; the synthetic test bounds the error at 6e-8, and the
+  real rooftop rest-frame identity error is 0.00087 mean / 0.00013 hot
+  fraction.
+
+Still open with no code and no test: P2 (licensing), P3 (emotion-labelled
+corpus), P4 (annotation subjectivity), P7 (hands/teeth/profile faces — the
+borrowed generator is unchanged). This document's problem list is broader than
+the implemented mitigations; do not read a passing matrix as closing a
+problem.
+
+**What verifies this document.**
+
+- `qc` (8 cases) and the QC-gated real shots in `real-pipeline` (rooftop,
+  `--no-matte`, depth-band, environment key) cover identity, flicker,
+  exposed fill and invented-mask measurement.
+- `plates` (14 cases) covers seam continuity, hole thresholds,
+  un-premultiplication and drop-below behaviour.
+- `identity` (5 cases) covers the prompt/seed template.
+- `real-models` covers the ISNet coverage behaviour on plain vs enhanced keys.
+- `selftest.py` covers the earlier fixes (fog depth field, seams, subject
+  un-premultiply).
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

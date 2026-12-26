@@ -250,3 +250,80 @@ Twelve checkboxes. A character that fails three of them is not "almost ready"; i
 The test that matters: generate 20 shots of the same character — different angles, distances, lighting, expressions, two of them in profile — put them in a grid, and ask someone who has never seen the character: *"is this the same person?"*
 
 If the answer is a hesitation, the character is not ready.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** Implemented: the **ISNet-anime matte** (`skytnt/anime-seg`,
+`isnetis.onnx`, 167.9 MB, BGR input with RGB mean/std) turns the character into
+one rigid nearest plate with soft alpha; the subject RGB is un-premultiplied
+against the backplate; the backplate is filled only beneath the solid core
+(`matte >= 0.5`); the matte is computed on the **plain** key (`matte_key` from
+`prepare_key`), never the Real-ESRGAN/sharpened delivery key. The measured
+reason: on the rooftop key ISNet covers 24.05 % of the plain key but 72.78 %
+of the sharpened ESRGAN key, which previously caused guard-ring leakage and
+QC failure. Identity continuity today is only the `{character}` prompt
+placeholder plus a fixed character seed (`anime_mind/identity.py`); it is
+**not** identity preservation across poses, angles or expressions.
+
+Not implemented: character card store, expression bank, LoRA training, 3D
+proxy rig, the cross-shot identity gate, layer-wise character rigging. No
+training can run on this machine (Smart App Control, no admin).
+
+**What verifies this document.**
+
+- `real-pipeline`: ISNet on the plain key gives 24.05 % coverage in the
+  15–35 % window and is deterministic; ISNet on the sharpened key leaks to
+  72.78 % (> plain + 10 points and > 45 %); rooftop `Shot.build` gives five
+  plates `[backplate, building, building+1, floor+1, subject]` with subject
+  coverage 24.1 % and QC pass (identity 0.00087, hot 0.00013, flicker
+  0.0060/0.0087, exposed fill 0.0048); `--no-matte` and an environment key
+  with matte enabled have no subject plate and pass QC.
+- `real-models` `prepare_key`: plain key == `matte_key` with upscaling off;
+  with upscaling on, `matte_key` equals the plain cover fit while the delivery
+  key differs (mean 4.9/255), and supersampled size is 3072×1792.
+- `plates`: subject alpha is the soft matte, un-premultiplication reproduces
+  the key (max err 6e-8 over 552 fringe pixels), non-subject regions get
+  feathered alpha.
+- `identity` (5): placeholder expansion, character seed inheritance, explicit
+  seed precedence, environment prompts not inheriting the character seed,
+  missing description rejected.
+- Not covered: LoRA/identity quality, expressions, multi-shot consistency.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

@@ -181,3 +181,84 @@ That number is the whole argument for this architecture. One shot in twenty minu
 | Upscale before compositing | doubles all downstream cost |
 | Change five parameters in a retake | unlearnable |
 | Use a non-commercial checkpoint for a released film | legal exposure, discovery later |
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** Implemented: a custom **SD1.5 txt2img** path against raw
+ONNX graphs (`anime_mind/sd15.py`) using Anything V5 int8 ONNX (text encoder,
+UNet, VAE decoder; the VAE encoder exists on disk but is unused), a custom
+CLIP BPE tokenizer (`clip_bpe.py`, replacing `transformers`), and DDIM with 26
+steps at 768×448, CFG 7.5, seed-controlled `np.random.Generator`. Sizes must
+be multiples of 64 in both axes; 768×432 is rejected up front with a clear
+message. Measured: 43–62 s per 768×448 key (1.6–2.7 s/UNet step), 49.1 s for
+the first sheet key; 1-step 64×64 sampling runs in 0.5–1.4 s. Real-ESRGAN x4
+anime upsamples keys (tile 256 / overlap 16, now copying only each tile's
+interior partition). Deterministic key sheets via `tools/keys.py`.
+
+Not implemented: SDXL path, LoRA/ControlNet/IP-Adapter, prompt weighting,
+negative-prompt scheduling, ComfyUI, any video diffusion model; RIFE exists
+(`interp.py`) but is unused because 24 unique fps is rendered directly.
+`diffusers` and `transformers` are not installed.
+
+**What verifies this document.**
+
+- `real-models`: DDIM(26) is 26 descending timesteps 999..0 with
+  alphas_cumprod[0] ≈ 0.99915; the text encoder is deterministic for equal
+  prompts, differs across prompts (mean |diff| 0.644), shape (1, 77, 768);
+  768×432 is rejected with "multiple of 64"; 1-step 64×64 sampling is
+  seed-deterministic and seed-sensitive; CFG=2 vs CFG=1 both produce valid
+  images and differ.
+- `real-assets`: CLIP tokenizer vocab 49408, bos/eos 49406/49407, canonical
+  ids `[49406, 320, 1125, 539, 320, 2368, 49407]` for "a photo of a cat",
+  77-token padding, word round-trip, prompt sensitivity (punctuation decodes
+  canonicalised, e.g. "sunset , soft rain !").
+- `tokenizer` (1): byte encoder bijection; `ddim` (3): final step x0,
+  intermediate formula, schedule.
+- `real-models` Real-ESRGAN: tiled vs whole-image mean diff 0.0035 and
+  brightness shift 8.6e-05 on a synthetic key; a 100×300 multi-tile frame at
+  128 px tiles differs by 0.0001. The tiling copy fix is recorded in
+  `25_BUILD_LOG.md` §16.
+- `cli`: `keys.py` skips existing files without loading SD15 and writes the
+  manifest; a `{character}` prompt without a description fails loudly.
+- `real-assets`: four keys present at 768×448 with manifest seeds
+  11/22/33/44 and DirectML provider recorded.
+- Not covered: image quality/aesthetic judgement, SDXL, LoRA, video models.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

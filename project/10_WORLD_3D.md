@@ -242,3 +242,84 @@ Before a stage is usable:
 - No physical camera simulation beyond a pinhole + disc blur.
 
 Every one of those is a month of work that makes the image worse. The layer stack is the correct abstraction, and it is also what the medium itself uses.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The 2.5D stage is implemented and measured. Conventions in
+force: `nearness` 0 = farthest, 1 = camera plane; plate `order` 0 = farthest,
+drawn first; each `Layer` carries RGB, alpha, nearness, order and a per-pixel
+depth field. `PlateRenderer` warps colour, alpha and depth per plate with the
+same transform; the camera module has seven presets (`dolly`, `push`,
+`drift`, `tilt`, `pan_right`, `pan_left`, `still`), all starting at exact zero
+so frame 0 reproduces the key. Fog is applied once per
+pixel from the composited visible-surface depth field (`exp(-beta * d)`),
+followed by dust, bloom, grade, grain and chroma edges as separate
+deterministic passes. The backplate is the key itself, opaque at nearness 0,
+with only the solid matte core row-interpolated behind (`fill_behind`,
+`hole_below = 0.5`); regions below nearness 0.02 are dropped. Camera paths
+stay small; disocclusion is measured, not assumed: `exposed_fill` is the
+fraction of the frame where moved foreground reveals invented backplate.
+
+Measured: the 19.5 s, 1280×720, 24 fps four-shot scene rendered 468 unique
+frames in 84.8 s = **0.181 s/frame** (5.52 fps, 0.23× realtime); rooftop
+`exposed_fill` max 0.0048 against a 0.05 gate; heavy fog collapses a synthetic
+frame's contrast to 0.026 std and lands near the fog colour.
+
+**What verifies this document.**
+
+- `parallax` (20): path sampling (clamp, smoothstep, unsorted keys, roll),
+  required margin, plate sorting, nearness^gamma weight, zero-camera identity,
+  zoom about centre, translation scaling, warp at zero camera exact, roll
+  global; `a nearness=0 plate ignores pan and zoom`.
+- `camera` (11): seven presets, exact zero at t=0, finite at t=1, linear amp
+  and width scaling, amp=0 rest, unknown name rejected, mirror pairs.
+- `atmosphere` (20): Beer-Lambert transmission, beta=0 no-op, per-plate and
+  per-pixel fog agreement, deterministic dust, bloom halo, grade pivot/warmth/
+  vignette/grain, chroma edges, non-mutating wrappers.
+- `layers` (10): band ordering and opacity, collapsed depth, subject plate,
+  near-empty/near-full matte ignored, RGBA PNG output.
+- `plates` and `qc`: backplate construction, row fill, un-premultiply, fog
+  field, invented mask, exposed fill.
+- `render` (10): determinism, bounds, zero-camera single-layer identity,
+  MP4 encoding, twos, scene cut/dissolve timing.
+- `real-pipeline`: three real plate stacks pass QC with measured identity,
+  flicker and exposed-fill values.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

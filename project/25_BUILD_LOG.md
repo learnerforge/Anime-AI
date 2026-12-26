@@ -785,3 +785,174 @@ is now close to the 0.108 s/frame band-split baseline.
 | Disocclusion / guard ring | Unchanged from §14.11; now measured per shot by `--qc`. |
 | RIFE interpolation | Still unused; 24 unique fps is direct. |
 
+---
+
+## 16. Development test matrix (2026-12-26)
+
+The ask was to test every possible case: 100+ named development test cases
+covering the working engine, with the workflow explained and every document
+updated to state what actually works. This section records the matrix, the
+measured run, the bugs it found, and where each document's claims are checked.
+
+### 16.1 Layout and commands
+
+A single runner, `engine/tools/testcases.py`, registers named cases from three
+modules (`cases_core.py`, `cases_stack.py`, `cases_real.py`) and prints one
+line per case with its observed value. Cases raise `AssertionError` (via
+`need`) to fail, or `Skip` when optional files are absent; each case gets its
+own scratch directory under a temp folder, removed unless `--keep`.
+
+```bat
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py                 :: 149 synthetic
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json                                    :: + 27 real
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group plates --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py                  :: 60 checks
+```
+
+| Module | Groups | Cases | Needs |
+|---|---|---|---|
+| `cases_core.py` | `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3 | 74 | NumPy/OpenCV only (FFmpeg not required) |
+| `cases_stack.py` | `semantic` 17, `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7 | 75 | FFmpeg for encoder cases; no model files; `cli` runs the real entry points as subprocesses |
+| `cases_real.py` | `real-assets` 7, `real-models` 10, `real-pipeline` 10 | 27 | `E:\am\models`, `E:\am\work\gen`, `E:\am\work\random`; DirectML; model sessions cached across cases |
+
+Synthetic cases use tiny arrays (e.g. 72×128 plates, 160×90 encodes) so the
+whole fast suite stays under seconds. The `cli` group runs `selftest.py`
+(asserting exit 0 and ≥ 60 `ok` lines), `scene.py --help` (asserting the
+`--qc`, `--qc-samples`, `--no-matte`, `--no-upscale`, `--plates`,
+`--no-encode` flags), `keys.py`/`sheet.py`/`demo_still.py --help`, `keys.py`
+skip-path manifest writing without loading SD15, the missing-character
+rejection, and `testcases.py --list` itself (which must list ≥ 100 cases and
+report the totals).
+
+### 16.2 Measured run on the build machine
+
+Environment: `E:\am\.venv` Python 3.11.9, numpy 2.4.6, opencv-headless
+5.1.0.95, onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0; providers
+`['DmlExecutionProvider', 'CPUExecutionProvider']`; 8 required ONNX graphs
+475.1 MB (1.60 GB models on disk including the unused VAE encoder).
+
+| Run | Result | Wall time |
+|---|---|---|
+| `testcases.py` (149 synthetic) | **149 passed, 0 skipped, 0 failed** | 6.3 s |
+| `testcases.py --real` (176 total) | **176 passed, 0 skipped, 0 failed** | 62.3 s |
+| `testcases.py --real --group real-models` (10) | 10 passed | 22.3 s |
+| `testcases.py --real --group real --json E:\am\work\tests\report.json` | 27 passed | ~55 s |
+| `selftest.py` | 60 checks, all pass | — |
+
+Selected observed values from the real cases (all recorded in
+`E:\am\work\tests\report.json`):
+
+| Case | Measurement |
+|---|---|
+| SD1.5 text encoder | shape `(1, 77, 768)`; same prompt identical; different prompts mean abs diff 0.644 |
+| SD1.5 1-step 64×64 | deterministic per seed, differs across seeds; total 0.64–1.39 s; CFG=2.0 0.5–0.9 s vs CFG=1.0 0.14–0.2 s |
+| Depth Anything V2 Small | input 882×518 (÷14), bounds 0..1, `z = 1 - disp`, 23.4 % zeros; repeat max diff 0.0 |
+| Real-ESRGAN tiling | 64→256 tile-vs-whole mean diff 0.0035, brightness shift 8.6e-05; 100×300 at 128 px tiles diff 0.0001 |
+| RIFE | identical frames err 0.0002; midpoint differs from both inputs by > 0.02 |
+| `prepare_key` | plain == `matte_key` without upscale; with upscale, `matte_key` = plain cover fit, delivery key differs by mean 4.9/255, supersampled 3072×1792 |
+| ISNet | plain key coverage 24.05 % (15–35 % window), deterministic; sharpened ESRGAN key 72.78 % (leak) |
+| SegFormer | 13 ADE20K classes on the rooftop delivery key; repeat agreement 1.0000 |
+| Rooftop `Shot.build` | 5 plates `[backplate, building, building+1, floor+1, subject]`; subject 24.1 %; margin > 8 px |
+| Rooftop QC | identity 0.00087 mean / 0.00013 hot; flicker 0.0060/0.0087; exposed fill 0.0048 — PASS |
+| Rooftop `--no-matte` | 5 plates, no subject, identity 0.00000 — PASS |
+| Road depth-band fallback | 4 bands `[back, mid1, mid2, near]`, identity 0.00040 — PASS |
+| Classroom (environment key, matte on) | matte coverage 0.0 %, no subject plate, 6 plates — PASS |
+| CLIP tokenizer | vocab 49408, bos/eos 49406/49407, canonical ids for "a photo of a cat"; punctuation decodes canonicalised |
+
+### 16.3 Bugs found and fixed while building the matrix
+
+Three engine changes came directly out of writing the cases; none broke
+`selftest.py` (60 checks still pass).
+
+1. **`semantic.prior_for` missed every `+N` class** — it stripped a trailing
+   `+`, so `"sky+4"` did not match `"sky"` and fell back to
+   `DEFAULT_PRIOR = 0.45`. In isolation this only affects the class-prior
+   table; in composition merged regions were getting the wrong far placement.
+   Fix: split on `+` and strip whitespace before lookup. Tested by
+   `prior_for strips +N suffixes and whitespace`.
+2. **Duplicate region names in `semantic.regions`** — after merging down to
+   `max_regions`, a merged group name such as `c0+2` could collide with a
+   single component that already used that suffix, producing two plates with
+   the same name in reports and plate lists. Fix: on collision, advance to the
+   next free `+k`. Tested by the merge-cap case and the connected-components
+   case.
+3. **Real-ESRGAN tile seams and brightness shift** — the old tiling widened
+   each tile to full size and then copied the whole requested tile through
+   its border, so tile-edge artefacts leaked into the interior at every
+   `step = tile - 2*overlap` boundary. On a synthetic key this gave a
+   tile-vs-whole mean abs difference of 0.0326 and a per-channel brightness
+   drop of ~0.025; on random noise it was worse. Fix in `upscale.py`: centre
+   each tile on its non-overlapping partition with `overlap` input pixels of
+   context on interior sides (and clamp inside the frame for full-size tiles),
+   then copy only the partition. After the fix: mean diff 0.0035, brightness
+   shift 8.6e-05 at 32 px tiles, 0.0001 on a 100×300 frame at 128 px tiles.
+   Production uses tile 256 / overlap 16. The tile-vs-whole real case now
+   asserts diff < 0.02 and shift < 0.005.
+
+Two expectation corrections, not engine changes: `fit(..., "stretch")` on a
+uniform uint8 source can drift 1 level per channel through the resize
+(assert per-channel spread ≤ 2, not global `min == max`), and halo image
+comparisons in QC have an 8-bit quantisation floor (`identity` mean < 0.003,
+hot fraction exactly 0 at rest). CLIP BPE tokenising punctuation into its own
+`</w>` token is canonical behaviour and is asserted as
+`"sunset, soft rain!" → "sunset , soft rain !"`.
+
+### 16.4 Workflow rule and document updates
+
+The workflow now has three gates:
+
+1. **Commit gate** — `testcases.py` (149 synthetic, no models, ~6 s) and
+   `selftest.py` (60 checks). Every engine change runs both.
+2. **Machine / release gate** — `testcases.py --real --json
+   E:\am\work\tests\report.json` (176 cases, ~62 s). Any change touching
+   models, keys, plates, matte or upscaling must pass it on this machine.
+3. **Shot gate** — `scene.py --qc` when building or rendering a scene; exits
+   non-zero on an identity, flicker or exposed-fill breach.
+
+Every `.md` file in the repo was updated to match the working state:
+
+- `README.md`: status table now lists 176 cases and a Test workflow section.
+- `engine/README.md`: Test section rewritten with the matrix layout, real
+  case coverage, measured results and the bugs the matrix caught.
+- `project/README.md`: status table refreshed (6 models on disk, 4 keys +
+  random case, 176 cases), plus a per-document verification table.
+- `project/01`–`24`: each ends with a **Development test workflow — state at
+  2026-12-26** section: what is implemented today versus still plan, which
+  test groups verify the document, and the shared command block. Documents
+  whose subject is not implemented (`06` ingest, `08` emotion model, `14`
+  audio, `15` training, parts of `05`, `07`, `13`, `16`) say so explicitly and
+  state that no test covers them, rather than implying a passing matrix is
+  evidence for the plan.
+- `project/25_BUILD_LOG.md`: this section.
+
+### 16.5 What the matrix does not cover
+
+- No ingest, annotation, emotion-critic, director, audio or training code
+  exists, so those documents remain plans with a "nothing implemented" state.
+- System RAM is still unmeasured; training remains blocked by Smart App
+  Control (no PyTorch, no admin).
+- Image quality is not tested — QC is deterministic structural checks
+  (identity, flicker, exposed fill), not aesthetics. The contact sheets
+  (`scene4/sheet.png`, `random/sheet.png`) were inspected by eye separately.
+- Licence compliance is not machine-audited; SegFormer-B0's HF licence field
+  is still empty and Anything V5 is OpenRAIL-M.
+- The full 19.5 s render timing (84.8 s, 0.181 s/frame) and the random-case
+  timings (key 72.5 s, build 6.1 s, 96 frames in 22.2 s) were measured in the
+  sessions recorded in §15.6–15.7 and the random-case run; the matrix does
+  not re-render full-size scenes on every run.
+
+### 16.6 Files changed by this round
+
+| File | Change |
+|---|---|
+| `engine/tools/testcases.py` | new runner/registry (`Case`, `case`, `Skip`, `need`, `run_one`, `select`, CLI, JSON report) |
+| `engine/tools/cases_core.py` | new 74 synthetic cases (image ops, camera, parallax, atmosphere, layers, tokenizer, DDIM) |
+| `engine/tools/cases_stack.py` | new 75 synthetic cases (semantic, plates, identity, QC, scene, render, CLI) |
+| `engine/tools/cases_real.py` | new 27 real-model integration cases |
+| `engine/anime_mind/semantic.py` | `prior_for` splits on `+`; region names deduplicated on collision |
+| `engine/anime_mind/upscale.py` | tiled upscale copies only the non-overlapping partition with overlap context; docstring updated |
+| all `.md` files | test workflow, working state and verification map (see §16.4) |
+

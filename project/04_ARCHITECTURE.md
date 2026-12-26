@@ -240,3 +240,82 @@ A hard rule to keep this finishable:
 - Any script that cannot be re-run from scratch on a clean machine in under 10 minutes is not allowed to be load-bearing.
 
 The project dies from sprawl long before it dies from lack of models.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** What exists in `engine/anime_mind` and runs today:
+`image_ops`, `camera`, `parallax`, `atmosphere`, `layers` (depth-band
+fallback), `semantic` (SegFormer regions), `plates` (semantic split +
+row-fill), `matte` (ISNet), `onnx_depth`, `upscale`, `interp` (RIFE, unused),
+`clip_bpe`, `sd15`, `shot`, `scene`, `render`, `qc`, `identity`. Entry points:
+`engine/scene.py`, `engine/demo_still.py`, `engine/tools/{keys,sheet,selftest,testcases}.py`.
+Not implemented: the data engine / ingest pipeline, annotation store, emotion
+critic, director/retake loop, training loop, audio.
+
+Implemented data contracts:
+
+- **Scene edit list** (`engine/examples/scene_example.json`): size, fps,
+  transition default, dip colour, layers, sharpen, fog, dust, grain, tile,
+  and `shots[]` with image, seconds, camera, amp, optional transition.
+- **Key sheet** (`engine/examples/keys_example.json`): size, steps, cfg,
+  negative, optional character block, `keys[]` with file, seed, prompt.
+- **Manifests:** `keys.json` beside generated images (prompt, negative, steps,
+  cfg, size, seed, timings, providers, file, wall time) and
+  `<out>_metrics.json` beside an encoded scene (timeline, per-shot build
+  stats, optional QC report, render throughput).
+
+The request path in §4.6 is implemented only as the literal pipeline:
+`Shot.build` → `scene.render_scene`; there is no planner producing the edit
+list. Every module boundary above is exercised by the matrix.
+
+**What verifies this document.**
+
+- `image_ops`, `camera`, `parallax`, `atmosphere`, `layers`, `semantic`,
+  `plates`, `identity`, `qc`, `scene`, `render` test the modules in
+  isolation; `real-assets`, `real-models`, `real-pipeline` test the installed
+  model path end to end; `cli` tests the entry points and `selftest.py`.
+- `render` asserts that `render_scene` writes both the MP4 and
+  `<out>_metrics.json`, with the documented keys.
+- `real-assets` asserts the example scene still resolves to 19.5 s over four
+  shots with transitions `[dip, cut, dip]`.
+- Not covered: the planned data-engine/trainer modules, because they do not
+  exist.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

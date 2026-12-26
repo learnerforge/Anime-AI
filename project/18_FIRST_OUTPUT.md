@@ -135,3 +135,79 @@ Defend against it by publishing **the checklist and the failure list alongside t
 > "It is not a film. It is the first time the machine held a character still long enough to feel something."
 
 That is the milestone. Everything else is repetition, and repetition is a solved problem — just a slow one.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The artifacts that actually exist today are smaller than
+the v0.1 "The Window" target in this document:
+
+- **Four-key scene** — `E:\am\work\scene4\scene.mp4`: the four generated keys
+  (`sc_road`, `sc_station`, `sc_classroom`, `sc_rooftop`) cut into 19.5 s with
+  dips and a cut, 1280×720, 24 fps, 468 unique frames, **84.8 s to render
+  (0.181 s/frame)**, `--qc` PASS on every shot (rooftop: identity 0.00087
+  mean / 0.00013 hot, flicker 0.0060/0.0087, exposed fill 0.0048).
+- **Random-prompt single shot** — seed 39861, "anime girl kneeling in a field
+  of white flowers at dawn, morning mist, hair in the wind, serene
+  expression": key generated in 72.5 s (2.68 s/UNet step); shot build 6.1 s,
+  5 plates, subject 24.9 %; QC PASS (identity 0.00055, flicker 0.0024/0.0035,
+  exposed fill 0.0005); 4.0 s shot = 96 unique frames in 22.2 s
+  (0.231 s/frame) → `E:\am\work\random\random.mp4` + `sheet.png`.
+
+What is not there yet: the scripted beats, character acting/expressions,
+dialogue and audio, multiple key drawings per shot (these are single-key 2.5D
+moves), and the 28 s v0.1 structure. The three things expected to look wrong
+still apply: single-key parallax rather than true animation, prompt+seed
+identity rather than face-preserving identity, and a silent video track.
+
+**What verifies this document.**
+
+- `real-assets`: the four keys and manifest exist at 768×448 with seeds
+  11/22/33/44 and DirectML recorded; `keys_example.json` resolves to the
+  recorded prompts/seeds; `scene_example.json` still describes the 19.5 s
+  four-shot scene with `[dip, cut, dip]`; the random case's key, `case.txt`
+  and 4.0 s scene spec are intact.
+- `real-pipeline`: real shots build with the documented plate counts and pass
+  QC; `qc` and `render` cover the gate and the encoder.
+- The scene-level figures (84.8 s, 0.181 s/frame, 468 frames) are recorded in
+  `25_BUILD_LOG.md` §15.6–15.7 and §16 from the actual render, not re-run by
+  the fast suite (which uses small synthetic frames).
+- Not covered: the v0.1 script itself, because it has not been produced.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

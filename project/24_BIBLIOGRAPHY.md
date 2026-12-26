@@ -201,3 +201,74 @@ Stated plainly, because it defines what is worth publishing:
 5. **No public synthetic 2.5D anime corpus ships exact depth + camera + expression + timing labels** at the scale described in `05_DATA_STRATEGY.md` §5.4.
 
 Any one of these is a paper. Together they are a system, and the system is the point.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The sources this document cites that are actually installed
+as ONNX models and exercised by the runtime (all under `E:\am\models`,
+downloaded from Hugging Face):
+
+| Role | Source | Format / size | Licence |
+|---|---|---|---|
+| Monocular depth | `onnx-community/depth-anything-v2-small` (Depth Anything V2 Small) | fp16 ONNX, 47.3 MB | Apache-2.0 |
+| Keyframe generation | Anything V5 int8 ONNX (`latentdivergence/anything-v5-int8-onnx`) | text encoder + UNet + VAE decoder (+ unused encoder) | CreativeML OpenRAIL-M |
+| Character matte | `skytnt/anime-seg` → `isnetis.onnx` | 167.9 MB, BGR input | Apache-2.0 |
+| Semantic regions | `Xenova/segformer-b0-finetuned-ade-512-512` (weights from `nvidia/segformer-b0-finetuned-ade-512-512`) | fp16 ONNX, 7.6 MB | HF licence field empty — confirm before shipping |
+| Upscaler | `RekluzLabs/realesrgan_anime6b.onnx` (Real-ESRGAN anime 6B x4) | 17.5 MB | BSD-3-Clause |
+| Frame interpolation | `t9749/rife-4.25-lite-onnx` | 21.6 MB | MIT |
+
+No dataset listed in this bibliography has been downloaded or ingested; no
+training has been run (Smart App Control blocks PyTorch on this machine). The
+references for TOON-DEPTH, the emotion critic, the director and the audio
+stack are therefore cited for the plan only.
+
+**What verifies this document.**
+
+- `real-assets`: all eight required ONNX graphs are present and sized
+  (475.1 MB), runtime providers are DirectML + CPU, the four keys and their
+  manifest exist, and the tokenizer files come from the Anything V5 export.
+- `real-models` / `real-pipeline`: each installed model is run and its output
+  checked (depth bounds/determinism, SD1.5 text/1-step/CFG, Real-ESRGAN tiling,
+  RIFE identity/interpolation, ISNet coverage and leak, SegFormer labels).
+- The exact measured behaviours and fixes are in `25_BUILD_LOG.md` §15–16.
+- Not covered: licence audit of the citations or any dataset licensing — a
+  human review step.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

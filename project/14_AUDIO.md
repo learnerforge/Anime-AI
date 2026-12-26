@@ -230,3 +230,61 @@ Rules:
 ## 14.11 Audio is the cheapest quality win in the project
 
 A shot with mediocre visuals and excellent sound reads as a real film. A shot with beautiful visuals and flat sound reads as a demo. Given a fixed budget of time, **spend it on the mix before spending it on more resolution.**
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** **Not implemented.** `engine/` is video-only: there is no
+TTS, voice conversion, prosody control, lip-sync, music/separation, mixing or
+muxing code, and the rendered MP4s (`render.encode_frames` via FFmpeg libx264)
+carry no audio stream. No audio model is among the six installed ONNX graphs
+(depth, SD1.5 text/UNet/VAE, ISNet, SegFormer, Real-ESRGAN, RIFE). The
+audio-first workflow, timing rules, lip shapes and silence-as-tool sections
+remain a plan.
+
+**What verifies this document.**
+
+- Nothing — no test group exercises audio, and the render cases only decode
+  video frames with OpenCV. A passing 176-case matrix is not evidence for any
+  claim in this file.
+- Adjacent decoded-video checks (`render`: MP4 frame counts, size, twos
+  duplication) confirm only that video encoding is deterministic and
+  frame-accurate, which any future audio mux step would rely on.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

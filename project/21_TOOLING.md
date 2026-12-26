@@ -253,3 +253,79 @@ If all four pass, the environment is sound.
 - If RAM is 16 GB, add a 32 GB swap file and expect offloading to be slow; keep batches at 1.
 - A laptop cooling pad is not a joke; sustained renders will throttle a 85 W GPU within 20 minutes.
 - If you upgrade anything, upgrade **RAM and storage first**, then GPU (`22_BUDGET.md`).
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The environment that actually exists on the build machine
+(not the plan):
+
+- `E:\am\.venv` — Python 3.11.9 venv; `engine/requirements.txt` pins
+  `numpy 2.4.6`, `opencv-headless 5.1.0.95`, `onnxruntime-directml 1.24.4`,
+  `onnx 1.23.2`, `pillow 13.0.0`. Available ORT providers:
+  `['DmlExecutionProvider', 'CPUExecutionProvider']`.
+- **No PyTorch**, no `diffusers`, no `transformers` — custom `clip_bpe.py` and
+  `sd15.py` run the raw ONNX graphs instead.
+- `E:\am\models` — six models, 1.60 GB total (depth 47.3 MB, Anything V5 int8
+  text/UNet/VAE, ISNet 167.9 MB, SegFormer 7.6 MB, Real-ESRGAN 17.5 MB, RIFE
+  21.6 MB; the VAE encoder adds another 137 MB and is unused).
+- `E:\am\work` — `gen/` (four keys + `keys.json`), `random/` (random case),
+  `scene4/` (19.5 s render + sheet + metrics), `tests/` (JSON reports).
+- FFmpeg 9.1 must be on `PATH` for encoding and contact sheets.
+- Environment quirks found: `pip.exe` and direct `powershell` are blocked;
+  use `python -m pip` and drive APIs from small scripts because the shell
+  strips quotes and `$_`; `findstr /C:` and inline ffmpeg filter graphs fail;
+  quoted paths with spaces break in this shell — use relative paths with a
+  fixed working directory or temp `.py` files. Large test files had to be
+  written in chunks because of output limits.
+
+**What verifies this document.**
+
+- `cli`: `selftest.py` runs and passes 60 checks; `scene.py --help` exposes
+  `--qc`, `--qc-samples`, `--no-matte`, `--no-upscale`, `--plates`,
+  `--no-encode`; `keys.py --help`, `sheet.py --help`, `demo_still.py --help`
+  exit cleanly; `testcases.py --list` reports 176 cases.
+- `real-assets`: runtime DirectML + CPU providers reported by ORT, required
+  model files present and sized, generated keys readable.
+- The smoke suite can be run from a clean clone without models; the synthetic
+  group `render` still needs FFmpeg on `PATH`.
+- Not covered: installation from scratch (the venv was built by hand) and the
+  unmeasured RAM size.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

@@ -238,3 +238,83 @@ Total 29.9 s of picture + planned air = ~42 s with the scene's opening and closi
 6. Only then expand to a full scene.
 
 The planner is the last thing you build, not the first. A system with a hand-authored shot list and a working critic is already more capable than a prompt box with a video model.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** No beat-sheet parser, shot-grammar selector, critique
+model, diagnosed-retake loop or emotion-to-camera rule engine exists in
+`engine/`. The implemented directorial primitives are mechanical and live in
+`anime_mind/scene.py` + `render.py`:
+
+- a scene edit list of shots, each with `image`, `seconds`, `camera`, `amp`
+  and an optional transition *into* it: `{"kind": "cut"}`, `{"kind": "dip",
+  "seconds": s}` (half fade-out on the previous shot, half fade-in on the
+  next, no overlap) or `{"kind": "dissolve", "seconds": s}` (overlapping
+  crossfade that pulls the next start earlier); a bare positive number means
+  dissolve, zero/negative means cut;
+- layout validation: dissolve must be shorter than the incoming shot, dip half
+  must fit the outgoing shot; shots must share delivery size; empty scene
+  rejected;
+- mix weights plus dip background form a convex combination at every sampled
+  time; default dip colour is near-black warm `(0.045, 0.032, 0.04)`;
+- seven camera presets (`dolly`, `push`, `drift`, `tilt`, `pan_right`,
+  `pan_left`, `still`) all starting at rest; `--qc` gates each built shot.
+
+The 19.5 s four-shot example (pan_right → dip → drift → cut → push → dip →
+tilt) rendered and passed QC. Authoring the edit list is still a human act;
+the director as described in this document is a plan.
+
+**What verifies this document.**
+
+- `scene` (14): transition parsing for cut/dissolve/dip/bare numbers/case
+  insensitivity, unknown kind rejected, empty layout rejected, cuts end to
+  end, dip half/half no overlap, dissolve overlap shortens timeline, dissolve
+  ≥ shot rejected (1.5 s fits in 2 s, 2.0 s and 2.5 s rejected), dip half >
+  shot rejected, mixed timeline hand calculation (starts `[0, 3.0, 5.2, 8.2]`,
+  total 10.2 s), cut one-hot mix, dip full background at join midpoint,
+  dissolve 50/50 at midpoint, convex-combination sweep, `DEFAULT_DIP`.
+- `render` (10): `render_scene` writes MP4 + metrics, per-shot stats, cut and
+  dissolve timelines, mismatched size rejected; `render_shot` timing stats;
+  `encode_frames` and twos; `compose_frame` determinism and zero-camera
+  identity.
+- `real-pipeline`: the real shots used by the example scene pass `--qc`.
+- Not covered: beat sheets, shot grammar, retake critique, emotion rules.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

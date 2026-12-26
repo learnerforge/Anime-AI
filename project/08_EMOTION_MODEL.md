@@ -243,3 +243,65 @@ A 12-second shot in which:
 - and nobody says "the face is doing something weird".
 
 That is a higher bar than any public anime generator currently clears in a controlled test, and it is achievable with the architecture in this project.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** **Nothing in this document is implemented.** There is no
+emotion representation, performance-curve model, cue encoder, emotion critic
+or preference head in `engine/`; no annotated clip exists; no training can run
+on this machine (Windows Smart App Control, no admin). The only place
+"emotion-first" affects working code is curatorial: content is limited to
+emotional-drama prompts and the scene/edit tools assume quiet camera motion
+and dips between unrelated shots. The generic substrate this model would
+eventually drive is real: semantic plates with nearness, per-pixel depth,
+camera presets, timeline mixing and the QC metrics.
+
+**What verifies this document.**
+
+- Nothing directly — no test group covers emotion labels, curves, critic
+  ranking or the twelve primaries. A passing 176-case matrix is not evidence
+  for any claim in this file.
+- Indirectly, the substrate tests that would have to hold first do pass:
+  `semantic`, `plates`, `camera`, `parallax`, `atmosphere`, `scene`, `qc`
+  and the QC-gated real shots in `real-pipeline`.
+- This section must be replaced with measured results only when a critic or
+  curve model exists and gets its own test group.
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.

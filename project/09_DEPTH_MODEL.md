@@ -278,3 +278,72 @@ Failure is plausible. Plan the fallback now so the project does not stall.
 > A small, temporal, anime-specific relative-depth model trained on a mixture of synthetic 2.5D renders with exact geometry, distilled pseudo-labels from an anime-tuned diffusion depth teacher, and ordinal layer supervision — evaluated on layer ordering and parallax plausibility rather than photometric depth error.
 
 That is a legitimate, publishable, buildable contribution on a laptop. It is also the piece that makes the whole 2.5D architecture work. Nothing else in this project has a better ratio of novelty to feasibility.
+
+---
+
+## Development test workflow — state at 2026-12-26
+
+**Working state.** The custom **TOON-DEPTH model is not trained**; no part of
+the synthetic-GT, distillation or ordinal-supervision recipe in this document
+has been run. The runtime uses the borrowed **Depth Anything V2 Small** fp16
+ONNX graph (`E:\am\models\depth-anything-v2-small\onnx\model_fp16.onnx`,
+47.3 MB) on DirectML: 0.34–0.66 s warm, input height/width rounded to a
+multiple of 14 (882×518 for a 768×448 key), inverse depth bounded 0..1 with
+`z = 1 - disp`, and on the rooftop key 23.4 % of pixels are ReLU-clamped to
+zero. That sparsity is why the semantic layer (`semantic.py`) blends measured
+nearness with class priors rather than trusting depth everywhere.
+
+**What verifies this document.**
+
+- `real-models`: Depth Anything returns a bounded, finite inverse-depth map of
+  the key's size, `z == 1 - disp`, input dimensions divisible by 14 and
+  preserving the key's aspect; repeated inference is deterministic (max diff
+  0.0).
+- `semantic` (17 cases): `informative` treats only disp > 1e-6 as measured;
+  `far_span` falls back to 0.12 with fewer than 64 measured pixels and caps at
+  its ceiling; `nearness_of` blends measured depth and class prior by
+  confidence; unmeasured far regions cannot leapfrog measured ones.
+- `plates` (14 cases): backplate carries the per-pixel depth field; plates are
+  ordered by nearness; drop-below filtering; subject nearest.
+- `real-pipeline`: rooftop builds five plates with subject nearest and passes
+  QC; the depth-band fallback on the road key yields four bands
+  `[back, mid1, mid2, near]` and passes QC.
+- Not covered: anything requiring ground-truth depth (the trained model, its
+  losses and metrics do not exist).
+
+### Test workflow (common to all 25 documents)
+
+The plan in this document is checked against the running code by one named
+matrix, `engine/tools/testcases.py`. Measured on the build machine
+(Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
+1.24.4 DirectML, no PyTorch) on 2026-12-26: **176 cases, 176 passed, 0 skipped,
+0 failed** — 149 synthetic cases in ~6 s (no model files, no GPU needed) and 27
+real-model cases in ~62 s total with `--real`.
+
+```bat
+:: fast gate: 149 synthetic cases, no model files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
+
+:: full gate on this machine: adds 27 real-model cases on E:\am
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
+  --json E:\am\work\tests\report.json
+
+:: one group / only real / list / tracebacks / keep scratch files
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real-only
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --list
+E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
+
+:: legacy 60-check regression gate (also a case in the `cli` group)
+E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
+```
+
+Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
+`layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
+`qc` 8, `scene` 14, `render` 10, `cli` 7 (149); real `real-assets` 7,
+`real-models` 10, `real-pipeline` 10 (27). Every case prints its measured
+value; a case whose models or keys are missing reports `skip` instead of
+`fail`; the runner exits non-zero on any failure. The synthetic suite is the
+commit gate; `--real` is the gate for pipeline changes on this machine. Full
+details and the bugs the matrix caught are in `engine/README.md` and
+`25_BUILD_LOG.md` §16.
