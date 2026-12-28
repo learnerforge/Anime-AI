@@ -111,6 +111,17 @@ E:\am\.venv\Scripts\python.exe engine\tools\sheet.py ^
 Two layers: a fast regression script and the full named-case matrix. Both
 exit non-zero on failure.
 
+### Continuous integration
+
+`.github/workflows/engine-tests.yml` runs on pushes and pull requests targeting
+`main`, plus manual dispatch. It uses Windows + Python 3.11 to match the
+DirectML runtime, installs FFmpeg and the pinned dependencies, compiles the
+engine, then runs the 149-case synthetic matrix and the 60-check self-test.
+The workflow uses read-only repository permissions and pins its GitHub Actions
+to full commit SHAs. Model-dependent integration cases are intentionally not
+run in hosted CI because the model weights and generated keys are local assets;
+run `testcases.py --real` on the configured development machine for that gate.
+
 ```bat
 :: 1. named development matrix — 149 synthetic cases, no model files, no GPU (~6 s)
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
