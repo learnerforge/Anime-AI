@@ -30,7 +30,7 @@ frame to composite**, depending on how loaded the machine is.
 | Frame interpolation (RIFE) | `anime_mind/interp.py` | works, ~1 s/frame, currently unused |
 | Regression gate | `tools/selftest.py` | 60 checks, no GPU needed |
 | Learned quality critic (ML) | `anime_mind/learned.py`, `tools/critic.py` | 12 image features, NumPy ridge + logistic regression, JSON model |
-| Development test matrix | `tools/testcases.py` + `cases_core.py`, `cases_stack.py`, `cases_real.py`, `cases_ml.py` | **269 named cases, all passing** (236 synthetic, 33 real-model) |
+| Development test matrix | `tools/testcases.py` + `cases_core.py`, `cases_stack.py`, `cases_real.py`, `cases_ml.py` | **289 named cases, all passing** (256 synthetic, 33 real-model) |
 
 ## Setup
 
@@ -113,7 +113,7 @@ Two layers: a fast regression script and the full named-case matrix. Both
 exit non-zero on failure.
 
 ```bat
-:: 1. named development matrix — 236 synthetic cases, no model files, no GPU (~26 s)
+:: 1. named development matrix — 256 synthetic cases, no model files, no GPU (~30 s)
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
 
 :: 2. full matrix — adds 33 real-model cases on E:\am\models + generated keys (~2-3 min total)
@@ -130,10 +130,10 @@ E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
 E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
 ```
 
-**Measured 2027-01-01 (after the ML critic was added):** synthetic **236
-passed / 0 failed in ~26 s**; with `--real` **269 passed / 0 skipped / 0
-failed** (report at `E:\am\work\tests\report_ml.json`). `selftest.py`: 60
-checks, all pass.
+**Measured 2027-01-01 (after 20 extra ML cases):** synthetic **256 passed /
+0 failed in ~30 s**; with `--real` **289 passed / 0 skipped / 0 failed**
+(report at `E:\am\work\tests\report_ml2.json`). `selftest.py`: 60 checks, all
+pass.
 
 ### Matrix layout
 
@@ -142,7 +142,7 @@ checks, all pass.
 | `tools/testcases.py` | Runner, registry, CLI (`--real`, `--real-only`, `--group`, `--list`, `--json`, `--verbose`, `--keep`), `Skip` handling, per-case scratch dir | — |
 | `tools/cases_core.py` | `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3 | 74 synthetic |
 | `tools/cases_stack.py` | `semantic` 17, `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7 | 75 synthetic |
-| `tools/cases_ml.py` | `ml` 87 synthetic, `ml` 6 real | 93 (87 synthetic + 6 real) |
+| `tools/cases_ml.py` | `ml` 107 synthetic, `ml` 6 real | 113 (107 synthetic + 6 real) |
 | `tools/cases_real.py` | `real-assets` 7, `real-models` 10, `real-pipeline` 10 | 27 real |
 
 Synthetic cases build tiny arrays in memory, write MP4s/PNGs to a temporary
@@ -254,11 +254,11 @@ E:\am\.venv\Scripts\python.exe engine\tools\critic.py score --image E:\am\work\g
 
 The default model path is `E:\am\work\critic\critic_model.json`. Measured on
 the five real keys (120 samples, 30 held out, seed 7): ridge R2 **0.951**,
-MAE **0.043**, logistic accuracy **1.000**. The test group `ml` adds **87
+MAE **0.043**, logistic accuracy **1.000**. The test group `ml` adds **107
 synthetic** cases (features, standardizer, both learners, every degradation,
-dataset, model persistence and CLI) and **6 real** cases (saved model schema,
-scores on all five keys, degraded-key preference, feature importance, fresh
-training on real keys, CLI scoring).
+dataset, model persistence, validation, determinism and CLI) and **6 real**
+cases (saved model schema, scores on all five keys, degraded-key preference,
+feature importance, fresh training on real keys, CLI scoring).
 
 ## Licence notes
 
@@ -286,11 +286,11 @@ failure. Every model, key, prompt, seed, hash and measured value is listed in
 ## Standing test bench (`bench/`)
 
 For repeated execution outside a single process, [`../bench/`](../bench/README.md)
-contains one standalone script per test case (`bench/scripts/`, 269 files) and
+contains one standalone script per test case (`bench/scripts/`, 289 files) and
 a round runner:
 
 ```bat
-E:\am\.venv\Scripts\python.exe bench\run_round.py               :: 1 full round: 269 scripts
+E:\am\.venv\Scripts\python.exe bench\run_round.py               :: 1 full round: 289 scripts
 E:\am\.venv\Scripts\python.exe bench\run_round.py --rounds 3    :: 3 rounds back to back
 E:\am\.venv\Scripts\python.exe bench\run_round.py --synthetic-only
 E:\am\.venv\Scripts\python.exe bench\make_scripts.py            :: regenerate after matrix changes

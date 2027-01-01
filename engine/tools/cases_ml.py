@@ -1043,6 +1043,234 @@ def _(d):
     return "sheet ignored"
 
 
+# --------------------------------------------- extra ML cases (20 additional)
+@case("ml", "Ridge MAE is zero on an exact linear fit")
+def _(d):
+    from anime_mind.learned import RidgeRegressor
+    X = np.linspace(-1, 1, 15).reshape(-1, 1)
+    y = 2.5 * X[:, 0] - 0.4
+    m = RidgeRegressor(alpha=0.0).fit(X, y)
+    need(_close(m.mae(X, y), 0.0, 1e-9), str(m.mae(X, y)))
+    return f"MAE {m.mae(X, y):.2e}"
+
+
+@case("ml", "Ridge fit rejects mismatched X and y lengths")
+def _(d):
+    from anime_mind.learned import RidgeRegressor
+    try:
+        RidgeRegressor().fit(np.zeros((4, 2)), np.zeros(3)); need(False, "accepted")
+    except ValueError:
+        pass
+    return "ValueError"
+
+
+@case("ml", "Logistic fit rejects mismatched X and y lengths")
+def _(d):
+    from anime_mind.learned import LogisticRegression
+    try:
+        LogisticRegression().fit(np.zeros((4, 2)), np.zeros(3)); need(False, "accepted")
+    except ValueError:
+        pass
+    return "ValueError"
+
+
+@case("ml", "Logistic predict matches the 0.5 probability threshold")
+def _(d):
+    from anime_mind.learned import LogisticRegression
+    rng = np.random.default_rng(12)
+    X = rng.normal(size=(40, 3))
+    y = (X[:, 0] - X[:, 1] > 0).astype(int)
+    m = LogisticRegression(epochs=120).fit(X, y)
+    need(np.array_equal(m.predict(X), (m.predict_proba(X)[:, 1] >= 0.5).astype(int)), "mismatch")
+    return "consistent"
+
+
+@case("ml", "Standardizer fit_transform equals fit then transform")
+def _(d):
+    from anime_mind.learned import Standardizer
+    X = np.array([[1.0, 4.0], [2.0, 9.0], [4.0, 16.0]])
+    a = Standardizer().fit_transform(X)
+    s = Standardizer().fit(X)
+    need(np.allclose(a, s.transform(X)), "differs")
+    return "equal"
+
+
+@case("ml", "Standardizer to_dict stores finite mean and scale of equal length")
+def _(d):
+    from anime_mind.learned import Standardizer
+    s = Standardizer().fit(np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 7.0]]))
+    dct = s.to_dict()
+    need(len(dct["mean"]) == len(dct["scale"]) == 3, "length")
+    need(np.all(np.isfinite(dct["mean"])) and np.all(np.isfinite(dct["scale"])), "non-finite")
+    return "3 / 3"
+
+
+@case("ml", "degrade_composite explicit ops matches sequential degrade_image")
+def _(d):
+    from anime_mind.learned import degrade_composite, degrade_image
+    img = _gradient(48, 64)
+    ops = ("blur", "downscale")
+    a = degrade_composite(img, 0.6, ops)
+    b = degrade_image(degrade_image(img, "blur", 0.6), "downscale", 0.6)
+    need(np.array_equal(a, b), "differs")
+    return "exact"
+
+
+@case("ml", "degrade_composite rejects an unknown op and clips severity")
+def _(d):
+    from anime_mind.learned import degrade_composite
+    img = _gradient()
+    try:
+        degrade_composite(img, 0.5, ("nope",)); need(False, "accepted op")
+    except ValueError:
+        pass
+    need(np.array_equal(degrade_composite(img, -1.0), img), "negative not clipped")
+    need(np.array_equal(degrade_composite(img, 2.0), degrade_composite(img, 1.0)), "above 1 not clipped")
+    return "clipped"
+
+
+@case("ml", "synthetic_dataset single explicit kind yields only none and that kind")
+def _(d):
+    from anime_mind.learned import synthetic_dataset
+    X, yq, yl, meta = synthetic_dataset([_gradient()], samples_per_image=6, seed=3, kinds=["blur"])
+    kinds = {m["kind"] for m in meta}
+    need(kinds == {"none", "blur"}, str(kinds))
+    need(X.shape == (6, 12) and yl.shape == (6,), "shapes")
+    return "none + blur"
+
+
+@case("ml", "CriticModel default metadata marks the composite training set")
+def _(d):
+    from anime_mind.learned import CriticModel, COMPOSITE_OPS
+    m = CriticModel(samples_per_image=6, seed=1).fit([_gradient(), _color()])
+    need(m.metadata["composite"] is True, str(m.metadata))
+    need(m.metadata["kinds"] == list(COMPOSITE_OPS), str(m.metadata["kinds"]))
+    return "composite"
+
+
+@case("ml", "CriticModel explicit kinds metadata marks composite False")
+def _(d):
+    from anime_mind.learned import CriticModel
+    m = CriticModel(samples_per_image=8, seed=1, kinds=["blur", "noise"]).fit([_gradient()])
+    need(m.metadata["composite"] is False, str(m.metadata))
+    need(m.metadata["kinds"] == ["blur", "noise"], str(m.metadata["kinds"]))
+    return "explicit"
+
+
+@case("ml", "CriticModel survives a JSON string round-trip with equal metrics")
+def _(d):
+    from anime_mind.learned import CriticModel
+    m = _train_small()
+    t = CriticModel.from_dict(json.loads(json.dumps(m.to_dict())))
+    need(t.metrics == m.metrics, "metrics differ")
+    a, b = m.predict_image(_gradient()), t.predict_image(_gradient())
+    need(_close(a["quality"], b["quality"], 1e-12) and _close(a["pass_prob"], b["pass_prob"], 1e-12), "pred")
+    return "exact"
+
+
+@case("ml", "CriticModel float and uint8 inputs score identically")
+def _(d):
+    m = _train_small()
+    img = _color()
+    a = m.predict_image(img)
+    b = m.predict_image(img.astype(np.float64) / 255.0)
+    need(_close(a["quality"], b["quality"], 1e-9) and _close(a["pass_prob"], b["pass_prob"], 1e-9), "differs")
+    return "same"
+
+
+@case("ml", "CriticModel report train and test counts sum to samples")
+def _(d):
+    r = _train_small().report()
+    md = r["metadata"]
+    need(md["train"] + md["test"] == md["samples"], str(md))
+    need(md["samples"] == md["images"] * md["samples_per_image"], str(md))
+    return f"{md['train']} + {md['test']} = {md['samples']}"
+
+
+@case("ml", "CriticModel fit rejects a one-class dataset")
+def _(d):
+    from anime_mind.learned import CriticModel
+    try:
+        CriticModel(samples_per_image=1, seed=1).fit([_gradient()]); need(False, "accepted")
+    except ValueError:
+        pass
+    return "ValueError"
+
+
+@case("ml", "load_images returns RGB channel order and rejects unreadable files")
+def _(d):
+    from anime_mind.learned import load_images
+    img = np.zeros((8, 8, 3), np.uint8)
+    img[:, :, 0] = 200
+    p = os.path.join(d, "red.png")
+    cv2.imwrite(p, cv2.cvtColor(img, cv2.COLOR_RGB2BGR))
+    got = load_images([p])[0]
+    need(got.dtype == np.uint8 and got.shape == (8, 8, 3), "shape")
+    need(int(got[0, 0, 0]) == 200 and int(got[0, 0, 2]) == 0, "channel order")
+    try:
+        load_images([os.path.join(d, "missing.png")]); need(False, "read missing")
+    except ValueError:
+        pass
+    return "RGB / ValueError"
+
+
+@case("ml", "critic.py score on several images returns a list of results")
+def _(d):
+    _write_pngs(d)
+    out = os.path.join(d, "model.json")
+    need(_run_cli("train", "--images", d, "--out", out, "--samples", "6").returncode == 0, "train failed")
+    r = _run_cli("score", "--model", out, "--image",
+                 os.path.join(d, "img0.png"), os.path.join(d, "img1.png"))
+    need(r.returncode == 0, r.stderr)
+    res = json.loads(r.stdout)
+    need(isinstance(res, list) and len(res) == 2, str(res)[:200])
+    need(all("quality" in x and "pass" in x for x in res), "fields")
+    return "2 results"
+
+
+@case("ml", "critic.py score on a directory scores every image")
+def _(d):
+    _write_pngs(d)
+    out = os.path.join(d, "model.json")
+    need(_run_cli("train", "--images", d, "--out", out, "--samples", "6").returncode == 0, "train failed")
+    r = _run_cli("score", "--model", out, "--image", d)
+    need(r.returncode == 0, r.stderr)
+    res = json.loads(r.stdout)
+    need(isinstance(res, list) and len(res) == 3, str(len(res)) if isinstance(res, list) else str(res)[:200])
+    return "3 results"
+
+
+@case("ml", "critic.py train is deterministic across two runs")
+def _(d):
+    from anime_mind.learned import CriticModel
+    _write_pngs(d)
+    a, b = os.path.join(d, "m1.json"), os.path.join(d, "m2.json")
+    args = ("train", "--images", d, "--samples", "6", "--seed", "5",
+            "--alpha", "0.5", "--l2", "0.02", "--lr", "0.3", "--epochs", "50")
+    need(_run_cli(*args, "--out", a).returncode == 0, "train 1 failed")
+    need(_run_cli(*args, "--out", b).returncode == 0, "train 2 failed")
+    ma, mb = CriticModel.load(a), CriticModel.load(b)
+    need(ma.metrics == mb.metrics, "metrics differ")
+    need(np.array_equal(ma.ridge.coef_, mb.ridge.coef_) and _close(ma.ridge.intercept_, mb.ridge.intercept_, 1e-12), "ridge")
+    need(np.array_equal(ma.logistic.coef_, mb.logistic.coef_) and _close(ma.logistic.intercept_, mb.logistic.intercept_, 1e-12), "logistic")
+    return "identical"
+
+
+@case("ml", "critic.py train persists custom hyperparameters in the saved model")
+def _(d):
+    from anime_mind.learned import CriticModel
+    _write_pngs(d)
+    out = os.path.join(d, "model.json")
+    r = _run_cli("train", "--images", d, "--out", out, "--samples", "6", "--seed", "9",
+                 "--alpha", "0.5", "--l2", "0.02", "--lr", "0.3", "--epochs", "50")
+    need(r.returncode == 0, r.stderr)
+    m = CriticModel.load(out)
+    need(_close(m.ridge.alpha, 0.5), str(m.ridge.alpha))
+    need(_close(m.logistic.l2, 0.02) and _close(m.logistic.lr, 0.3), "logistic")
+    need(m.logistic.epochs == 50 and m.metadata["seed"] == 9, "epochs/seed")
+    return "alpha 0.5, l2 0.02, lr 0.3, epochs 50, seed 9"
+
+
 # ---------------------------------------------------------------- real-model
 def _real_keys():
     missing = [p for p in REAL_KEYS if not os.path.exists(p)]

@@ -1185,3 +1185,27 @@ reward model or RL loop exists; no training dataset beyond generated
 degradations exists; system RAM is still unmeasured; the 176-script
 historical bench rounds remain 176/176 and results are not rewritten.
 
+## 20. Twenty additional ML test cases (289-case matrix, 2027-01-01)
+
+Twenty new named cases were added to `engine/tools/cases_ml.py` (all
+synthetic, no new model files needed), taking the matrix from 269 to **289
+cases (256 synthetic + 33 real)** and the `ml` group from 93 to **113 cases
+(107 synthetic + 6 real)**:
+
+| Area | New cases |
+|---|---|
+| Ridge / logistic | MAE zero on exact fit; fit rejects mismatched X/y lengths (both learners); logistic predict agrees with 0.5 probability threshold |
+| Standardizer | fit_transform equals fit then transform; to_dict stores finite equal-length mean/scale |
+| Composite degradation | explicit ops match sequential degrade_image; unknown op rejected and severity clipped; single-kind dataset yields only none + that kind |
+| CriticModel | default metadata marks composite set; explicit kinds marks composite False; JSON string round-trip keeps metrics; float and uint8 inputs score identically; report train+test = samples; one-class dataset rejected |
+| Data loading / CLI | load_images returns RGB order and rejects unreadable path; CLI scores several images (list); CLI scores a directory (all images); CLI train is deterministic across two runs; CLI train persists custom hyperparameters (alpha/l2/lr/epochs/seed) |
+
+Measured 2027-01-01: `testcases.py` synthetic **256 passed / 0 failed in ~34 s**;
+`testcases.py --real --json E:\am\work\tests\report_ml2.json` **289 passed,
+0 skipped, 0 failed in 182.0 s**. `bench/make_scripts.py` regenerated
+`bench/scripts/` and `bench/manifest.json` to **289 scripts** (256 synthetic
++ 33 real). **Round 0014** ran the regenerated 289-script bench: **289 passed
+/ 0 skipped / 0 failed in 415.0 s** (4 synthetic workers, real scripts
+sequential), stored under `bench/runs/round_0014/`. Round 0013 remains the
+stored 269-script result.
+

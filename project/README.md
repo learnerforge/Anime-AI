@@ -14,7 +14,7 @@ Documentation set v0.1 — written 2026-12-10 against the machine it has to run 
 | Code | Working runtime in `engine/` — keyframe → upscale → depth → matte → semantic plates → 2.5D parallax/fog → edited scene → MP4 |
 | Data | 4 deterministically generated keys (`engine/examples/keys_example.json`) + 1 random-prompt case, in `E:\am\work`; no training corpus ingested yet |
 | Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none fine-tuned; a small learned quality critic (NumPy ridge + logistic regression) is trained locally on synthetic degradations |
-| Tests | **269 named cases, all passing** (`engine/tools/testcases.py`: 236 synthetic incl. 87 learned-critic cases + 33 real-model) plus the 60-check `engine/tools/selftest.py` gate |
+| Tests | **289 named cases, all passing** (`engine/tools/testcases.py`: 256 synthetic incl. 107 learned-critic cases + 33 real-model) plus the 60-check `engine/tools/selftest.py` gate |
 | Hardware | RTX 3050 Laptop, 6 GB VRAM, 20 threads, 316 GB free on E: |
 
 This folder is the **specification**, not a claim of implementation. Every number in it is either measured on this machine, taken from a published source (see `24_BIBLIOGRAPHY.md`), or explicitly labelled as an estimate.
@@ -81,7 +81,7 @@ Outside this specification folder: [`../engine/README.md`](../engine/README.md)
 documents the working runtime (`run_all.py` is the single end-to-end
 command), [`../DATA.md`](../DATA.md) is the full data inventory (every model,
 hash, prompt, seed and measured QC/render value), and
-[`../bench/README.md`](../bench/README.md) documents the 269-script bench.
+[`../bench/README.md`](../bench/README.md) documents the 289-script bench.
 
 ---
 
@@ -134,14 +134,14 @@ The working code in `engine/` is checked by one named-case matrix,
 
 | Command | Scope | Result |
 |---|---|---|
-| `E:\am\.venv\Scripts\python.exe engine\tools\testcases.py` | 236 synthetic cases, no model files, no GPU needed | 236 passed in ~26 s |
-| `... testcases.py --real --json E:\am\work\tests\report_ml.json` | adds 33 real-model integration cases | **269 passed, 0 skipped, 0 failed in ~3 min** |
+| `E:\am\.venv\Scripts\python.exe engine\tools\testcases.py` | 256 synthetic cases, no model files, no GPU needed | 256 passed in ~30 s |
+| `... testcases.py --real --json E:\am\work\tests\report_ml2.json` | adds 33 real-model integration cases | **289 passed, 0 skipped, 0 failed in ~3 min** |
 | `... testcases.py --group <substring>` / `--real-only` / `--list` / `--verbose` / `--keep` | one group, only real cases, list names, tracebacks, keep scratch files | — |
 | `E:\am\.venv\Scripts\python.exe engine\tools\selftest.py` | legacy regression gate (also one case in `cli`) | 60 checks, all pass |
 
 Groups and counts — synthetic: `image_ops` 9, `camera` 11, `parallax` 20,
 `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
-`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7, `ml` 87.
+`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7, `ml` 107.
 Real: `real-assets` 7, `real-models` 10, `real-pipeline` 10, `ml` 6. Synthetic cases raise
 nothing from the disk outside `E:\am`; real cases skip (not fail) when a model
 or key is missing, so the synthetic suite is the commit gate and `--real` is
@@ -166,21 +166,21 @@ the release gate on this machine.
 | `13_DIRECTOR.md` | no beat-sheet planner or retake critic; implemented directorial primitives are the edit list (cut/dissolve/dip) and timeline mix | `scene`, `render` |
 | `14_AUDIO.md` | not implemented; rendered MP4s are silent | — (plan only) |
 | `15_TRAINING.md` | no training possible on this machine (Smart App Control, no admin); only borrowed ONNX models run | `real-assets`, `real-models` |
-| `16_EVALUATION.md` | automatic gate implemented: identity, flicker, exposed-fill thresholds plus 269-case matrix and a learned quality critic; human rubric not implemented | `qc`, `scene --qc`, `real-pipeline`, `ml` |
+| `16_EVALUATION.md` | automatic gate implemented: identity, flicker, exposed-fill thresholds plus 289-case matrix and a learned quality critic; human rubric not implemented | `qc`, `scene --qc`, `real-pipeline`, `ml` |
 | `17_ROADMAP.md` | P0 environment done; P3/P5 partial (semantic plates, 19.5 s 4-shot scene); P1/P2/P4/P6–P8 pending | all |
 | `18_FIRST_OUTPUT.md` | today's artifact is the 19.5 s four-key scene at 1280×720/24 fps + one random-prompt 4 s shot, not yet the scripted 28 s v0.1 | `real-assets`, `real-pipeline`, `render`, `cli` |
 | `19_RISKS.md` | several technical risks now measured (tile seams, matte leak, un-premultiply, rest identity, exposed fill); RAM, licences, identity, training still open | `real-pipeline`, `qc`, `plates` |
 | `20_LEGAL_ETHICS.md` | licence notes per installed model; no training data; tests check presence, not licence compliance | `real-assets` |
 | `21_TOOLING.md` | exact env and pins: Python 3.11.9, numpy 2.4.6, opencv-headless 5.1.0.95, onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0 | `cli`, `real-assets` |
-| `22_BUDGET.md` | $0 spent; 6 models ~1.6 GB on E:; 236 synthetic cases in ~26 s, 269 with real in ~3 min | all |
+| `22_BUDGET.md` | $0 spent; 6 models ~1.6 GB on E:; 256 synthetic cases in ~30 s, 289 with real in ~3 min | all |
 | `23_GLOSSARY.md` | terms for the implemented pipeline (nearness, plate order, backplate, matte, QC metrics, test matrix) | — |
 | `24_BIBLIOGRAPHY.md` | model cards/sources for the 6 installed ONNX models; SegFormer licence still to confirm | `real-assets`, `real-models` |
-| `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed; §17: standing bench moved to `bench/`, recovery and re-runs; §19: learned quality critic (ML) and 269-case matrix | all |
-| `bench/README.md` | standalone 269-script bench in the repo: per-script runner, round runner, stored historical round results (rounds 1, 3–12) | `bench/run_round.py` |
+| `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed; §17: standing bench moved to `bench/`, recovery and re-runs; §19: learned quality critic (ML); §20: 20 extra ML cases and 289-case matrix | all |
+| `bench/README.md` | standalone 289-script bench in the repo: per-script runner, round runner, stored historical round results (rounds 1, 3–12) | `bench/run_round.py` |
 
 For repeated execution there is a standing bench in the repo:
-`bench/` holds one standalone script per case (`bench/scripts/`, 269 files)
-and `bench/run_round.py`, which runs a full 269-script round (236 synthetic
+`bench/` holds one standalone script per case (`bench/scripts/`, 289 files)
+and `bench/run_round.py`, which runs a full 289-script round (256 synthetic
 pooled, 33 real sequential) and stores per-script JSON, round summary and log
 under `bench/runs/round_NNNN/` plus `bench/history.jsonl` and
 `bench/latest_summary.json`. Interrupted rounds (no `summary.json`) are
@@ -190,7 +190,8 @@ complete rounds from the first continuous schedule were stored before the
 move from `E:\am\train-test-150`, and two more were run after the move (11
 complete historical rounds on the 176-script matrix). After the ML critic
 expanded the matrix to 269 scripts, round 0013 ran the full 269 and passed
-269/269 in 386.5 s (see `bench/README.md` and `25_BUILD_LOG.md` §17, §19).
+269/269 in 386.5 s; 20 more ML cases took the matrix to 289 scripts (see
+`bench/README.md` and `25_BUILD_LOG.md` §17, §19, §20).
 
 Workflow rule for future changes: run the synthetic suite before every
 commit (it is the fast gate) and `--real` before claiming a pipeline change

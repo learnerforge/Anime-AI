@@ -207,7 +207,7 @@ passes off:
 Measured on the real shots: rooftop identity 0.00087 mean / 0.00013 hot
 fraction, flicker 0.0060/0.0087, exposed fill 0.0048 — PASS; the other three
 keys in the 19.5 s scene: identity 0, flicker 0.0014–0.0040 mean, exposed fill
-0. All four PASS. The 269-case matrix is the engineering regression suite;
+0. All four PASS. The 289-case matrix is the engineering regression suite;
 `selftest.py` (60 checks) remains the original regression gate. A small
 **learned quality critic** (`anime_mind/learned.py`, `tools/critic.py`) was
 added on 2027-01-01: 12 image features + NumPy ridge regression (quality 0..1)
@@ -230,10 +230,10 @@ document are still plan.
 - `real-pipeline`: rooftop, `--no-matte`, depth-band and environment shots run
   `measure_shot` on real stacks and assert PASS.
 - `cli`: `scene.py --help` exposes `--qc` and `--qc-samples`; `selftest.py`
-  exits 0 with 60 checks; `testcases.py --list` reports 236 + 33 = 269.
-- `ml` (87 synthetic + 6 real): features, standardiser, ridge, logistic,
-  degradations, dataset, CriticModel persistence/validation, CLI and the
-  trained critic on the five real keys.
+  exits 0 with 60 checks; `testcases.py --list` reports 256 + 33 = 289.
+- `ml` (107 synthetic + 6 real): features, standardiser, ridge, logistic,
+  degradations, dataset, CriticModel persistence/validation, determinism, CLI
+  and the trained critic on the five real keys.
 - Not covered: the human-side metrics or emotion labels.
 
 ### Test workflow (common to all 25 documents)
@@ -241,17 +241,17 @@ document are still plan.
 The plan in this document is checked against the running code by one named
 matrix, `engine/tools/testcases.py`. Measured on the build machine
 (Windows, RTX 3050 Laptop 6 GB, `E:\am\.venv`, Python 3.11.9, ONNX Runtime
-1.24.4 DirectML, no PyTorch) on 2027-01-01: **269 cases, 269 passed, 0 skipped,
-0 failed** — 236 synthetic cases in ~26 s (no model files, no GPU needed) and 33
-real-model cases in 164.2 s total with `--real`.
+1.24.4 DirectML, no PyTorch) on 2027-01-01: **289 cases, 289 passed, 0 skipped,
+0 failed** — 256 synthetic cases in ~30 s (no model files, no GPU needed) and 33
+real-model cases with `--real` (report `E:\am\work\tests\report_ml2.json`).
 
 ```bat
-:: fast gate: 236 synthetic cases, no model files
+:: fast gate: 256 synthetic cases, no model files
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
 
 :: full gate on this machine: adds 33 real-model cases on E:\am
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
-  --json E:\am\work\tests\report_ml.json
+  --json E:\am\work\tests\report_ml2.json
 
 :: one group / only real / list / tracebacks / keep scratch files
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --group qc --verbose
@@ -265,7 +265,7 @@ E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
 
 Groups: synthetic `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20,
 `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17, `plates` 14, `identity` 5,
-`qc` 8, `scene` 14, `render` 10, `cli` 7, `ml` 87 (236); real `real-assets` 7,
+`qc` 8, `scene` 14, `render` 10, `cli` 7, `ml` 107 (256); real `real-assets` 7,
 `real-models` 10, `real-pipeline` 10, `ml` 6 (33). Every case prints its measured
 value; a case whose models or keys are missing reports `skip` instead of
 `fail`; the runner exits non-zero on any failure. The synthetic suite is the

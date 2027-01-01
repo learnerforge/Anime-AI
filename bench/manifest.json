@@ -1,8 +1,8 @@
 {
   "generated_from": "E:\\GitHub Projects\\Anime-AI\\engine\\tools\\testcases.py",
   "repo": "E:\\GitHub Projects\\Anime-AI",
-  "total": 269,
-  "synthetic": 236,
+  "total": 289,
+  "synthetic": 256,
   "real": 33,
   "scripts": [
     {
@@ -2111,47 +2111,207 @@
     },
     {
       "index": 264,
-      "file": "scripts/264_r_ml_trained_critic_model_file_exists_with_valid_schema_and_metrics.py",
+      "file": "scripts/264_s_ml_ridge_mae_is_zero_on_an_exact_linear_fit.py",
+      "group": "ml",
+      "name": "Ridge MAE is zero on an exact linear fit",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 265,
+      "file": "scripts/265_s_ml_ridge_fit_rejects_mismatched_x_and_y_lengths.py",
+      "group": "ml",
+      "name": "Ridge fit rejects mismatched X and y lengths",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 266,
+      "file": "scripts/266_s_ml_logistic_fit_rejects_mismatched_x_and_y_lengths.py",
+      "group": "ml",
+      "name": "Logistic fit rejects mismatched X and y lengths",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 267,
+      "file": "scripts/267_s_ml_logistic_predict_matches_the_0_5_probability_threshold.py",
+      "group": "ml",
+      "name": "Logistic predict matches the 0.5 probability threshold",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 268,
+      "file": "scripts/268_s_ml_standardizer_fit_transform_equals_fit_then_transform.py",
+      "group": "ml",
+      "name": "Standardizer fit_transform equals fit then transform",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 269,
+      "file": "scripts/269_s_ml_standardizer_to_dict_stores_finite_mean_and_scale_of_equal_lengt.py",
+      "group": "ml",
+      "name": "Standardizer to_dict stores finite mean and scale of equal length",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 270,
+      "file": "scripts/270_s_ml_degrade_composite_explicit_ops_matches_sequential_degrade_image.py",
+      "group": "ml",
+      "name": "degrade_composite explicit ops matches sequential degrade_image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 271,
+      "file": "scripts/271_s_ml_degrade_composite_rejects_an_unknown_op_and_clips_severity.py",
+      "group": "ml",
+      "name": "degrade_composite rejects an unknown op and clips severity",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 272,
+      "file": "scripts/272_s_ml_synthetic_dataset_single_explicit_kind_yields_only_none_and_that.py",
+      "group": "ml",
+      "name": "synthetic_dataset single explicit kind yields only none and that kind",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 273,
+      "file": "scripts/273_s_ml_criticmodel_default_metadata_marks_the_composite_training_set.py",
+      "group": "ml",
+      "name": "CriticModel default metadata marks the composite training set",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 274,
+      "file": "scripts/274_s_ml_criticmodel_explicit_kinds_metadata_marks_composite_false.py",
+      "group": "ml",
+      "name": "CriticModel explicit kinds metadata marks composite False",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 275,
+      "file": "scripts/275_s_ml_criticmodel_survives_a_json_string_round_trip_with_equal_metrics.py",
+      "group": "ml",
+      "name": "CriticModel survives a JSON string round-trip with equal metrics",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 276,
+      "file": "scripts/276_s_ml_criticmodel_float_and_uint8_inputs_score_identically.py",
+      "group": "ml",
+      "name": "CriticModel float and uint8 inputs score identically",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 277,
+      "file": "scripts/277_s_ml_criticmodel_report_train_and_test_counts_sum_to_samples.py",
+      "group": "ml",
+      "name": "CriticModel report train and test counts sum to samples",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 278,
+      "file": "scripts/278_s_ml_criticmodel_fit_rejects_a_one_class_dataset.py",
+      "group": "ml",
+      "name": "CriticModel fit rejects a one-class dataset",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 279,
+      "file": "scripts/279_s_ml_load_images_returns_rgb_channel_order_and_rejects_unreadable_fil.py",
+      "group": "ml",
+      "name": "load_images returns RGB channel order and rejects unreadable files",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 280,
+      "file": "scripts/280_s_ml_critic_py_score_on_several_images_returns_a_list_of_results.py",
+      "group": "ml",
+      "name": "critic.py score on several images returns a list of results",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 281,
+      "file": "scripts/281_s_ml_critic_py_score_on_a_directory_scores_every_image.py",
+      "group": "ml",
+      "name": "critic.py score on a directory scores every image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 282,
+      "file": "scripts/282_s_ml_critic_py_train_is_deterministic_across_two_runs.py",
+      "group": "ml",
+      "name": "critic.py train is deterministic across two runs",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 283,
+      "file": "scripts/283_s_ml_critic_py_train_persists_custom_hyperparameters_in_the_saved_mod.py",
+      "group": "ml",
+      "name": "critic.py train persists custom hyperparameters in the saved model",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 284,
+      "file": "scripts/284_r_ml_trained_critic_model_file_exists_with_valid_schema_and_metrics.py",
       "group": "ml",
       "name": "trained critic model file exists with valid schema and metrics",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 265,
-      "file": "scripts/265_r_ml_trained_critic_passes_all_five_real_keys.py",
+      "index": 285,
+      "file": "scripts/285_r_ml_trained_critic_passes_all_five_real_keys.py",
       "group": "ml",
       "name": "trained critic passes all five real keys",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 266,
-      "file": "scripts/266_r_ml_trained_critic_prefers_a_real_key_over_its_degraded_copy.py",
+      "index": 286,
+      "file": "scripts/286_r_ml_trained_critic_prefers_a_real_key_over_its_degraded_copy.py",
       "group": "ml",
       "name": "trained critic prefers a real key over its degraded copy",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 267,
-      "file": "scripts/267_r_ml_trained_critic_feature_importance_ranks_sharpness_and_contrast.py",
+      "index": 287,
+      "file": "scripts/287_r_ml_trained_critic_feature_importance_ranks_sharpness_and_contrast.py",
       "group": "ml",
       "name": "trained critic feature importance ranks sharpness and contrast",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 268,
-      "file": "scripts/268_r_ml_fresh_critic_trained_on_the_real_keys_reaches_r2_0_8.py",
+      "index": 288,
+      "file": "scripts/288_r_ml_fresh_critic_trained_on_the_real_keys_reaches_r2_0_8.py",
       "group": "ml",
       "name": "fresh critic trained on the real keys reaches R2 0.8",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 269,
-      "file": "scripts/269_r_ml_critic_py_scores_a_real_key_with_the_trained_model.py",
+      "index": 289,
+      "file": "scripts/289_r_ml_critic_py_scores_a_real_key_with_the_trained_model.py",
       "group": "ml",
       "name": "critic.py scores a real key with the trained model",
       "real": true,
