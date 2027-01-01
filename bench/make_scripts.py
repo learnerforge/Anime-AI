@@ -42,6 +42,7 @@ def build():
     import cases_core  # noqa: F401
     import cases_stack  # noqa: F401
     import cases_real  # noqa: F401
+    import cases_ml  # noqa: F401
 
     os.makedirs(SCRIPTS, exist_ok=True)
     for f in os.listdir(SCRIPTS):

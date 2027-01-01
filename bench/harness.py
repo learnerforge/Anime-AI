@@ -32,6 +32,7 @@ def _registry():
     import cases_core  # noqa: F401
     import cases_stack  # noqa: F401
     import cases_real  # noqa: F401
+    import cases_ml  # noqa: F401
     return testcases
 
 

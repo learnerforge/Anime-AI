@@ -1,9 +1,9 @@
 {
   "generated_from": "E:\\GitHub Projects\\Anime-AI\\engine\\tools\\testcases.py",
   "repo": "E:\\GitHub Projects\\Anime-AI",
-  "total": 176,
-  "synthetic": 149,
-  "real": 27,
+  "total": 269,
+  "synthetic": 236,
+  "real": 33,
   "scripts": [
     {
       "index": 1,
@@ -1410,6 +1410,750 @@
       "file": "scripts/176_r_real_pipeline_an_environment_key_with_matte_enabled_has_no_subject_plate_and_p.py",
       "group": "real-pipeline",
       "name": "an environment key with matte enabled has no subject plate and passes QC",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 177,
+      "file": "scripts/177_s_ml_feature_names_has_twelve_unique_names.py",
+      "group": "ml",
+      "name": "FEATURE_NAMES has twelve unique names",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 178,
+      "file": "scripts/178_s_ml_extract_features_returns_a_finite_12_vector.py",
+      "group": "ml",
+      "name": "extract_features returns a finite 12-vector",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 179,
+      "file": "scripts/179_s_ml_extract_features_uint8_and_unit_float_inputs_agree.py",
+      "group": "ml",
+      "name": "extract_features uint8 and unit-float inputs agree",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 180,
+      "file": "scripts/180_s_ml_extract_features_accepts_2d_and_hxwx1_grayscale_forms.py",
+      "group": "ml",
+      "name": "extract_features accepts 2D and HxWx1 grayscale forms",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 181,
+      "file": "scripts/181_s_ml_extract_features_rejects_empty_images.py",
+      "group": "ml",
+      "name": "extract_features rejects empty images",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 182,
+      "file": "scripts/182_s_ml_extract_features_rejects_wrong_channel_counts_and_ranks.py",
+      "group": "ml",
+      "name": "extract_features rejects wrong channel counts and ranks",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 183,
+      "file": "scripts/183_s_ml_extract_features_is_deterministic.py",
+      "group": "ml",
+      "name": "extract_features is deterministic",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 184,
+      "file": "scripts/184_s_ml_constant_grey_image_has_zero_saturation_contrast_and_edges.py",
+      "group": "ml",
+      "name": "constant grey image has zero saturation contrast and edges",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 185,
+      "file": "scripts/185_s_ml_black_and_white_images_give_lum_mean_0_and_1_with_dark_bright_fr.py",
+      "group": "ml",
+      "name": "black and white images give lum_mean 0 and 1 with dark/bright fractions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 186,
+      "file": "scripts/186_s_ml_warmth_is_positive_for_red_and_negative_for_blue.py",
+      "group": "ml",
+      "name": "warmth is positive for red and negative for blue",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 187,
+      "file": "scripts/187_s_ml_checkerboard_has_more_edges_and_sharpness_than_a_flat_image.py",
+      "group": "ml",
+      "name": "checkerboard has more edges and sharpness than a flat image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 188,
+      "file": "scripts/188_s_ml_bright_image_has_higher_lum_mean_and_contrast_than_a_dark_one.py",
+      "group": "ml",
+      "name": "bright image has higher lum_mean and contrast than a dark one",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 189,
+      "file": "scripts/189_s_ml_entropy_is_higher_for_noise_than_for_a_constant_image.py",
+      "group": "ml",
+      "name": "entropy is higher for noise than for a constant image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 190,
+      "file": "scripts/190_s_ml_colorfulness_is_higher_for_colour_than_for_grey.py",
+      "group": "ml",
+      "name": "colorfulness is higher for colour than for grey",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 191,
+      "file": "scripts/191_s_ml_standardizer_centres_and_scales_training_features.py",
+      "group": "ml",
+      "name": "Standardizer centres and scales training features",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 192,
+      "file": "scripts/192_s_ml_standardizer_keeps_a_constant_feature_finite.py",
+      "group": "ml",
+      "name": "Standardizer keeps a constant feature finite",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 193,
+      "file": "scripts/193_s_ml_standardizer_inverse_transform_round_trips_values.py",
+      "group": "ml",
+      "name": "Standardizer inverse_transform round-trips values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 194,
+      "file": "scripts/194_s_ml_standardizer_rejects_unfitted_use_and_wrong_widths.py",
+      "group": "ml",
+      "name": "Standardizer rejects unfitted use and wrong widths",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 195,
+      "file": "scripts/195_s_ml_standardizer_dict_round_trips.py",
+      "group": "ml",
+      "name": "Standardizer dict round-trips",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 196,
+      "file": "scripts/196_s_ml_standardizer_rejects_invalid_stored_values.py",
+      "group": "ml",
+      "name": "Standardizer rejects invalid stored values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 197,
+      "file": "scripts/197_s_ml_ridge_fits_an_exact_one_feature_linear_function.py",
+      "group": "ml",
+      "name": "Ridge fits an exact one-feature linear function",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 198,
+      "file": "scripts/198_s_ml_ridge_fits_multi_feature_linear_data_with_r2_above_0_999.py",
+      "group": "ml",
+      "name": "Ridge fits multi-feature linear data with R2 above 0.999",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 199,
+      "file": "scripts/199_s_ml_ridge_alpha_shrinks_coefficient_magnitude.py",
+      "group": "ml",
+      "name": "Ridge alpha shrinks coefficient magnitude",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 200,
+      "file": "scripts/200_s_ml_ridge_rejects_negative_alpha.py",
+      "group": "ml",
+      "name": "Ridge rejects negative alpha",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 201,
+      "file": "scripts/201_s_ml_ridge_rejects_unfitted_predict_and_wrong_feature_width.py",
+      "group": "ml",
+      "name": "Ridge rejects unfitted predict and wrong feature width",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 202,
+      "file": "scripts/202_s_ml_ridge_feature_importance_is_non_negative_and_sums_to_one.py",
+      "group": "ml",
+      "name": "Ridge feature_importance is non-negative and sums to one",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 203,
+      "file": "scripts/203_s_ml_ridge_dict_round_trip_preserves_predictions.py",
+      "group": "ml",
+      "name": "Ridge dict round-trip preserves predictions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 204,
+      "file": "scripts/204_s_ml_ridge_rejects_malformed_stored_dicts.py",
+      "group": "ml",
+      "name": "Ridge rejects malformed stored dicts",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 205,
+      "file": "scripts/205_s_ml_ridge_scores_constant_targets_cleanly.py",
+      "group": "ml",
+      "name": "Ridge scores constant targets cleanly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 206,
+      "file": "scripts/206_s_ml_logistic_separates_linearly_separable_data.py",
+      "group": "ml",
+      "name": "Logistic separates linearly separable data",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 207,
+      "file": "scripts/207_s_ml_logistic_predict_proba_has_two_valid_columns_per_row.py",
+      "group": "ml",
+      "name": "Logistic predict_proba has two valid columns per row",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 208,
+      "file": "scripts/208_s_ml_logistic_predict_returns_0_1_integers.py",
+      "group": "ml",
+      "name": "Logistic predict returns 0/1 integers",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 209,
+      "file": "scripts/209_s_ml_logistic_rejects_labels_other_than_0_1.py",
+      "group": "ml",
+      "name": "Logistic rejects labels other than 0/1",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 210,
+      "file": "scripts/210_s_ml_logistic_rejects_invalid_hyperparameters.py",
+      "group": "ml",
+      "name": "Logistic rejects invalid hyperparameters",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 211,
+      "file": "scripts/211_s_ml_logistic_training_is_deterministic.py",
+      "group": "ml",
+      "name": "Logistic training is deterministic",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 212,
+      "file": "scripts/212_s_ml_logistic_larger_l2_shrinks_the_weight_norm.py",
+      "group": "ml",
+      "name": "Logistic larger L2 shrinks the weight norm",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 213,
+      "file": "scripts/213_s_ml_logistic_feature_importance_sums_to_one.py",
+      "group": "ml",
+      "name": "Logistic feature_importance sums to one",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 214,
+      "file": "scripts/214_s_ml_logistic_dict_round_trip_preserves_predictions.py",
+      "group": "ml",
+      "name": "Logistic dict round-trip preserves predictions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 215,
+      "file": "scripts/215_s_ml_logistic_rejects_unfitted_predict_and_malformed_dicts.py",
+      "group": "ml",
+      "name": "Logistic rejects unfitted predict and malformed dicts",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 216,
+      "file": "scripts/216_s_ml_every_degradation_at_severity_0_returns_an_exact_copy.py",
+      "group": "ml",
+      "name": "every degradation at severity 0 returns an exact copy",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 217,
+      "file": "scripts/217_s_ml_every_degradation_at_severity_1_changes_the_image.py",
+      "group": "ml",
+      "name": "every degradation at severity 1 changes the image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 218,
+      "file": "scripts/218_s_ml_degrade_image_rejects_an_unknown_kind_even_at_severity_0.py",
+      "group": "ml",
+      "name": "degrade_image rejects an unknown kind even at severity 0",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 219,
+      "file": "scripts/219_s_ml_blur_lowers_sharpness_as_severity_rises.py",
+      "group": "ml",
+      "name": "blur lowers sharpness as severity rises",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 220,
+      "file": "scripts/220_s_ml_noise_is_deterministic_per_seed_and_differs_between_seeds.py",
+      "group": "ml",
+      "name": "noise is deterministic per seed and differs between seeds",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 221,
+      "file": "scripts/221_s_ml_downscale_reduces_sharpness_on_a_checkerboard.py",
+      "group": "ml",
+      "name": "downscale reduces sharpness on a checkerboard",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 222,
+      "file": "scripts/222_s_ml_brighten_raises_and_darken_lowers_lum_mean.py",
+      "group": "ml",
+      "name": "brighten raises and darken lowers lum_mean",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 223,
+      "file": "scripts/223_s_ml_contrast_raises_the_p95_p5_contrast_feature.py",
+      "group": "ml",
+      "name": "contrast raises the p95-p5 contrast feature",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 224,
+      "file": "scripts/224_s_ml_full_saturation_turns_a_colour_image_grey.py",
+      "group": "ml",
+      "name": "full saturation turns a colour image grey",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 225,
+      "file": "scripts/225_s_ml_jpeg_degradation_changes_pixels_and_is_deterministic.py",
+      "group": "ml",
+      "name": "jpeg degradation changes pixels and is deterministic",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 226,
+      "file": "scripts/226_s_ml_fade_pushes_a_dark_image_toward_white.py",
+      "group": "ml",
+      "name": "fade pushes a dark image toward white",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 227,
+      "file": "scripts/227_s_ml_severity_is_clipped_to_0_1.py",
+      "group": "ml",
+      "name": "severity is clipped to 0..1",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 228,
+      "file": "scripts/228_s_ml_degrade_image_accepts_2d_grayscale_and_float_input.py",
+      "group": "ml",
+      "name": "degrade_image accepts 2D grayscale and float input",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 229,
+      "file": "scripts/229_s_ml_composite_degradation_is_deterministic_and_severity_0_is_a_no_op.py",
+      "group": "ml",
+      "name": "composite degradation is deterministic and severity 0 is a no-op",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 230,
+      "file": "scripts/230_s_ml_composite_degradation_reduces_quality_features_monotonically.py",
+      "group": "ml",
+      "name": "composite degradation reduces quality features monotonically",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 231,
+      "file": "scripts/231_s_ml_synthetic_dataset_shapes_and_label_threshold_match.py",
+      "group": "ml",
+      "name": "synthetic_dataset shapes and label threshold match",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 232,
+      "file": "scripts/232_s_ml_synthetic_dataset_first_sample_per_image_is_the_untouched_key.py",
+      "group": "ml",
+      "name": "synthetic_dataset first sample per image is the untouched key",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 233,
+      "file": "scripts/233_s_ml_synthetic_dataset_is_deterministic_per_seed.py",
+      "group": "ml",
+      "name": "synthetic_dataset is deterministic per seed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 234,
+      "file": "scripts/234_s_ml_synthetic_dataset_validates_sample_counts_and_kinds.py",
+      "group": "ml",
+      "name": "synthetic_dataset validates sample counts and kinds",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 235,
+      "file": "scripts/235_s_ml_synthetic_dataset_explicit_kinds_records_single_kind_metadata.py",
+      "group": "ml",
+      "name": "synthetic_dataset explicit kinds records single-kind metadata",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 236,
+      "file": "scripts/236_s_ml_synthetic_dataset_features_are_finite_and_in_plausible_bounds.py",
+      "group": "ml",
+      "name": "synthetic_dataset features are finite and in plausible bounds",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 237,
+      "file": "scripts/237_s_ml_composite_dataset_class_balance_has_both_labels.py",
+      "group": "ml",
+      "name": "composite dataset class balance has both labels",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 238,
+      "file": "scripts/238_s_ml_criticmodel_fit_returns_self_with_finite_metrics.py",
+      "group": "ml",
+      "name": "CriticModel.fit returns self with finite metrics",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 239,
+      "file": "scripts/239_s_ml_criticmodel_reaches_ridge_r2_at_least_0_8_on_synthetic_images.py",
+      "group": "ml",
+      "name": "CriticModel reaches ridge R2 at least 0.8 on synthetic images",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 240,
+      "file": "scripts/240_s_ml_criticmodel_reaches_classifier_accuracy_at_least_0_85.py",
+      "group": "ml",
+      "name": "CriticModel reaches classifier accuracy at least 0.85",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 241,
+      "file": "scripts/241_s_ml_criticmodel_predict_image_returns_bounded_quality_and_probabilit.py",
+      "group": "ml",
+      "name": "CriticModel.predict_image returns bounded quality and probability",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 242,
+      "file": "scripts/242_s_ml_criticmodel_predict_features_1d_and_2d_inputs_agree.py",
+      "group": "ml",
+      "name": "CriticModel.predict_features 1D and 2D inputs agree",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 243,
+      "file": "scripts/243_s_ml_criticmodel_scores_the_original_above_a_heavily_degraded_copy.py",
+      "group": "ml",
+      "name": "CriticModel scores the original above a heavily degraded copy",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 244,
+      "file": "scripts/244_s_ml_criticmodel_pass_probability_drops_after_heavy_degradation.py",
+      "group": "ml",
+      "name": "CriticModel pass probability drops after heavy degradation",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 245,
+      "file": "scripts/245_s_ml_criticmodel_json_round_trip_preserves_predictions.py",
+      "group": "ml",
+      "name": "CriticModel JSON round-trip preserves predictions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 246,
+      "file": "scripts/246_s_ml_criticmodel_save_is_atomic_and_leaves_valid_json.py",
+      "group": "ml",
+      "name": "CriticModel.save is atomic and leaves valid JSON",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 247,
+      "file": "scripts/247_s_ml_criticmodel_load_missing_and_corrupt_files_fail_clearly.py",
+      "group": "ml",
+      "name": "CriticModel.load missing and corrupt files fail clearly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 248,
+      "file": "scripts/248_s_ml_criticmodel_from_dict_rejects_wrong_format_version_and_features.py",
+      "group": "ml",
+      "name": "CriticModel.from_dict rejects wrong format version and features",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 249,
+      "file": "scripts/249_s_ml_criticmodel_fit_validates_images_and_test_frac.py",
+      "group": "ml",
+      "name": "CriticModel.fit validates images and test_frac",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 250,
+      "file": "scripts/250_s_ml_criticmodel_report_lists_format_features_metrics_and_importance.py",
+      "group": "ml",
+      "name": "CriticModel.report lists format features metrics and importance",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 251,
+      "file": "scripts/251_s_ml_criticmodel_feature_importance_has_twelve_non_negative_weights.py",
+      "group": "ml",
+      "name": "CriticModel feature importance has twelve non-negative weights",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 252,
+      "file": "scripts/252_s_ml_criticmodel_training_is_deterministic_for_the_same_seed.py",
+      "group": "ml",
+      "name": "CriticModel training is deterministic for the same seed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 253,
+      "file": "scripts/253_s_ml_criticmodel_works_with_a_single_image_and_small_sample_count.py",
+      "group": "ml",
+      "name": "CriticModel works with a single image and small sample count",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 254,
+      "file": "scripts/254_s_ml_criticmodel_to_dict_is_json_serialisable.py",
+      "group": "ml",
+      "name": "CriticModel.to_dict is JSON serialisable",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 255,
+      "file": "scripts/255_s_ml_criticmodel_predict_rejects_unfitted_model.py",
+      "group": "ml",
+      "name": "CriticModel predict rejects unfitted model",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 256,
+      "file": "scripts/256_s_ml_critic_py_help_exits_cleanly.py",
+      "group": "ml",
+      "name": "critic.py --help exits cleanly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 257,
+      "file": "scripts/257_s_ml_critic_py_train_writes_a_model_and_prints_report_json.py",
+      "group": "ml",
+      "name": "critic.py train writes a model and prints report JSON",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 258,
+      "file": "scripts/258_s_ml_critic_py_report_prints_metrics_for_a_saved_model.py",
+      "group": "ml",
+      "name": "critic.py report prints metrics for a saved model",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 259,
+      "file": "scripts/259_s_ml_critic_py_score_returns_quality_and_pass_fields.py",
+      "group": "ml",
+      "name": "critic.py score returns quality and pass fields",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 260,
+      "file": "scripts/260_s_ml_critic_py_score_features_returns_twelve_features.py",
+      "group": "ml",
+      "name": "critic.py score --features returns twelve features",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 261,
+      "file": "scripts/261_s_ml_critic_py_train_with_no_images_exits_with_code_2.py",
+      "group": "ml",
+      "name": "critic.py train with no images exits with code 2",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 262,
+      "file": "scripts/262_s_ml_critic_py_score_on_a_missing_model_exits_non_zero.py",
+      "group": "ml",
+      "name": "critic.py score on a missing model exits non-zero",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 263,
+      "file": "scripts/263_s_ml_critic_py_train_skips_sheet_contact_sheet_images_in_a_directory.py",
+      "group": "ml",
+      "name": "critic.py train skips sheet contact-sheet images in a directory",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 264,
+      "file": "scripts/264_r_ml_trained_critic_model_file_exists_with_valid_schema_and_metrics.py",
+      "group": "ml",
+      "name": "trained critic model file exists with valid schema and metrics",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 265,
+      "file": "scripts/265_r_ml_trained_critic_passes_all_five_real_keys.py",
+      "group": "ml",
+      "name": "trained critic passes all five real keys",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 266,
+      "file": "scripts/266_r_ml_trained_critic_prefers_a_real_key_over_its_degraded_copy.py",
+      "group": "ml",
+      "name": "trained critic prefers a real key over its degraded copy",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 267,
+      "file": "scripts/267_r_ml_trained_critic_feature_importance_ranks_sharpness_and_contrast.py",
+      "group": "ml",
+      "name": "trained critic feature importance ranks sharpness and contrast",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 268,
+      "file": "scripts/268_r_ml_fresh_critic_trained_on_the_real_keys_reaches_r2_0_8.py",
+      "group": "ml",
+      "name": "fresh critic trained on the real keys reaches R2 0.8",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 269,
+      "file": "scripts/269_r_ml_critic_py_scores_a_real_key_with_the_trained_model.py",
+      "group": "ml",
+      "name": "critic.py scores a real key with the trained model",
       "real": true,
       "kind": "real"
     }

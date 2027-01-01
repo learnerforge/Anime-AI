@@ -29,7 +29,8 @@ frame to composite**, depending on how loaded the machine is.
 | Shot QC (identity, flicker, exposed fill) | `anime_mind/qc.py` | `scene.py --qc`, gates retakes |
 | Frame interpolation (RIFE) | `anime_mind/interp.py` | works, ~1 s/frame, currently unused |
 | Regression gate | `tools/selftest.py` | 60 checks, no GPU needed |
-| Development test matrix | `tools/testcases.py` + `cases_core.py`, `cases_stack.py`, `cases_real.py` | **176 named cases, all passing** (149 synthetic, 27 real-model) |
+| Learned quality critic (ML) | `anime_mind/learned.py`, `tools/critic.py` | 12 image features, NumPy ridge + logistic regression, JSON model |
+| Development test matrix | `tools/testcases.py` + `cases_core.py`, `cases_stack.py`, `cases_real.py`, `cases_ml.py` | **269 named cases, all passing** (236 synthetic, 33 real-model) |
 
 ## Setup
 
@@ -112,10 +113,10 @@ Two layers: a fast regression script and the full named-case matrix. Both
 exit non-zero on failure.
 
 ```bat
-:: 1. named development matrix — 149 synthetic cases, no model files, no GPU (~6 s)
+:: 1. named development matrix — 236 synthetic cases, no model files, no GPU (~26 s)
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
 
-:: 2. full matrix — adds 27 real-model cases on E:\am\models + generated keys (~62 s total)
+:: 2. full matrix — adds 33 real-model cases on E:\am\models + generated keys (~2-3 min total)
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --real ^
   --json E:\am\work\tests\report.json
 
@@ -129,9 +130,10 @@ E:\am\.venv\Scripts\python.exe engine\tools\testcases.py --keep
 E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
 ```
 
-**Measured 2026-12-26:** synthetic **149 passed / 0 failed in ~6 s**; with
-`--real` **176 passed / 0 skipped / 0 failed in ~62 s** (report at
-`E:\am\work\tests\report.json`). `selftest.py`: 60 checks, all pass.
+**Measured 2027-01-01 (after the ML critic was added):** synthetic **236
+passed / 0 failed in ~26 s**; with `--real` **269 passed / 0 skipped / 0
+failed** (report at `E:\am\work\tests\report_ml.json`). `selftest.py`: 60
+checks, all pass.
 
 ### Matrix layout
 
@@ -140,6 +142,7 @@ E:\am\.venv\Scripts\python.exe engine\tools\selftest.py
 | `tools/testcases.py` | Runner, registry, CLI (`--real`, `--real-only`, `--group`, `--list`, `--json`, `--verbose`, `--keep`), `Skip` handling, per-case scratch dir | — |
 | `tools/cases_core.py` | `image_ops` 9, `camera` 11, `parallax` 20, `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3 | 74 synthetic |
 | `tools/cases_stack.py` | `semantic` 17, `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7 | 75 synthetic |
+| `tools/cases_ml.py` | `ml` 87 synthetic, `ml` 6 real | 93 (87 synthetic + 6 real) |
 | `tools/cases_real.py` | `real-assets` 7, `real-models` 10, `real-pipeline` 10 | 27 real |
 
 Synthetic cases build tiny arrays in memory, write MP4s/PNGs to a temporary
@@ -220,6 +223,43 @@ subject plate that was not un-premultiplied against the backplate.
   unknown — they can only be guessed.
 - Rendering is deterministic for a given seed, so frame-diff regressions work.
 
+## Learned visual-quality critic (ML, pure NumPy)
+
+`anime_mind/learned.py` is a small supervised-ML component that runs on the
+same PyTorch-free stack. It extracts 12 deterministic features from an image
+(`FEATURE_NAMES`: luminance mean/std, p95-p5 contrast, saturation mean/std,
+Sobel edge density, colourfulness, warmth, luminance entropy, dark/bright
+fractions, Laplacian sharpness), then trains:
+
+- **Ridge regression** (closed-form L2, `RidgeRegressor`) to predict a 0..1
+  quality score;
+- **L2 logistic regression** (batch gradient descent, `LogisticRegression`) to
+  predict pass probability.
+
+Training data is generated deterministically from supplied keys: each sample
+is a composite degradation (blur, noise, downscale, contrast, saturation,
+JPEG, fade) at a known severity, so the label is `quality = 1 - severity`
+(and `physics`-style pass label at 0.5). Models are saved as plain JSON; no
+weights are updated during rendering. This is supervised learning, not
+reinforcement learning and not fine-tuning of the ONNX generators.
+
+```bat
+:: train from the five real keys (default E:\am\work\gen + random)
+E:\am\.venv\Scripts\python.exe engine\tools\critic.py train
+:: metrics + feature importance
+E:\am\.venv\Scripts\python.exe engine\tools\critic.py report
+:: score keys (optionally --features)
+E:\am\.venv\Scripts\python.exe engine\tools\critic.py score --image E:\am\work\gen\sc_rooftop.png
+```
+
+The default model path is `E:\am\work\critic\critic_model.json`. Measured on
+the five real keys (120 samples, 30 held out, seed 7): ridge R2 **0.951**,
+MAE **0.043**, logistic accuracy **1.000**. The test group `ml` adds **87
+synthetic** cases (features, standardizer, both learners, every degradation,
+dataset, model persistence and CLI) and **6 real** cases (saved model schema,
+scores on all five keys, degraded-key preference, feature importance, fresh
+training on real keys, CLI scoring).
+
 ## Licence notes
 
 Anything V5 is CreativeML OpenRAIL-M (use restrictions apply, non-commercial in
@@ -246,11 +286,11 @@ failure. Every model, key, prompt, seed, hash and measured value is listed in
 ## Standing test bench (`bench/`)
 
 For repeated execution outside a single process, [`../bench/`](../bench/README.md)
-contains one standalone script per test case (`bench/scripts/`, 176 files) and
+contains one standalone script per test case (`bench/scripts/`, 269 files) and
 a round runner:
 
 ```bat
-E:\am\.venv\Scripts\python.exe bench\run_round.py               :: 1 full round: 176 scripts
+E:\am\.venv\Scripts\python.exe bench\run_round.py               :: 1 full round: 269 scripts
 E:\am\.venv\Scripts\python.exe bench\run_round.py --rounds 3    :: 3 rounds back to back
 E:\am\.venv\Scripts\python.exe bench\run_round.py --synthetic-only
 E:\am\.venv\Scripts\python.exe bench\make_scripts.py            :: regenerate after matrix changes
@@ -259,7 +299,7 @@ E:\am\.venv\Scripts\python.exe bench\make_scripts.py            :: regenerate af
 Each script imports `bench/harness.py`, resolves exactly one case from the
 `testcases.py` registry, runs it in a fresh scratch directory and writes a
 result JSON; `run_round.py` pools the synthetic scripts (4 workers), runs the
-27 real-model scripts one at a time so DirectML never holds two model sets,
+33 real-model scripts one at a time so DirectML never holds two model sets,
 writes per-round results to `bench/runs/round_NNNN/`, appends to
 `bench/history.jsonl`, and updates `bench/latest_summary.json`. A lock file
 prevents overlapping rounds; on startup the runner cleans `bench/tmp/` and

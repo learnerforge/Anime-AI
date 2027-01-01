@@ -15,6 +15,7 @@ __all__ = [
     "image_ops",
     "interp",
     "layers",
+    "learned",
     "matte",
     "onnx_depth",
     "parallax",

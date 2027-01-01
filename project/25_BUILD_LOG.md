@@ -1087,3 +1087,101 @@ exit 0. The output is bit-identical to the 2026-12-26 `scene/scene.mp4`
 | `project/25_BUILD_LOG.md` | §17 counts corrected, this §18 |
 | `bench/README.md` | corrected historical round description |
 
+## 19. Learned visual-quality critic (ML) and 269-case matrix (2027-01-01)
+
+### 19.1 What was implemented
+
+A small supervised-ML component in `engine/anime_mind/learned.py`, pure
+NumPy/OpenCV (no PyTorch, since torch DLLs remain blocked by Smart App
+Control):
+
+- `extract_features(image)` — 12 deterministic image features: luminance
+  mean/std, p95−p5 contrast, saturation mean/std, Sobel edge density,
+  colourfulness, warmth, luminance entropy, dark fraction, bright fraction,
+  Laplacian sharpness.
+- `degrade_image(img, kind, severity)` — 9 deterministic degradations (blur,
+  noise, downscale, brighten, darken, contrast, saturation, JPEG, fade).
+- `degrade_composite(img, severity)` — applies blur, noise, downscale,
+  contrast, saturation, JPEG and fade at one shared severity, giving a
+  monotonic synthetic quality label.
+- `Standardizer`, `RidgeRegressor` (closed-form L2 ridge, predicts a 0..1
+  quality score) and `LogisticRegression` (batch gradient descent with L2,
+  predicts pass probability). Both learners are written from scratch with
+  NumPy, are deterministic, and serialise to plain JSON.
+- `synthetic_dataset(images, samples_per_image, seed)` — builds the labelled
+  dataset (label `quality = 1 − severity`, pass class at ≥ 0.5).
+- `CriticModel` — standardiser + ridge + logistic; `fit`, `predict_image`,
+  `predict_features`, `feature_importance`, `report`, `to_dict`/`from_dict`,
+  atomic `save` and validated `load` (`format: "anime-mind-critic"`,
+  `version: 1`).
+- `engine/tools/critic.py` — CLI: `train --images ... --out ...`, `report`,
+  `score --image ... [--features]`. Directory inputs skip `sheet*.png`
+  contact sheets; output defaults to `E:\am\work\critic\critic_model.json`.
+
+This is supervised learning on synthetic degradation labels from the
+project's own keys, **not** reinforcement learning, **not** an emotion
+classifier and **not** fine-tuning of the frozen ONNX generators. It does not
+alter rendering; it scores images.
+
+### 19.2 Measured training result
+
+Trained on the five real keys (`sc_road`, `sc_station`, `sc_classroom`,
+`sc_rooftop`, `rand_39861`), 24 samples/image = 120 samples, seed 7, 25 % held
+out (90 train / 30 test), ridge alpha 1.0, logistic lr 0.5 / L2 0.01 / 400
+epochs:
+
+| Metric | Value |
+|---|---|
+| Ridge R² (held-out) | 0.9506 |
+| Ridge MAE (held-out) | 0.0432 |
+| Logistic accuracy (held-out) | 1.000 |
+| Logistic log-loss (held-out) | 0.0802 |
+| Train R² / accuracy | 0.9646 / 0.9778 |
+
+Real-key scores with the saved model: all five pass; quality 1.000
+(station, classroom), 0.889 (rooftop), 0.845 (road), 0.785 (random);
+minimum pass probability 0.981. On every key the original outranks a
+severity-0.85 composite-degraded copy. The saved JSON model lives at
+`E:\am\work\critic\critic_model.json` (runtime artifact, not in git).
+
+### 19.3 Test matrix expansion (176 → 269)
+
+`engine/tools/cases_ml.py` registers 93 new named cases: **87 synthetic**
+(features and edge cases, standardiser, ridge, logistic, each degradation,
+composite degradation, dataset, CriticModel fit/predict/persistence,
+validation and CLI) and **6 real** (saved model schema/metrics, all five
+keys pass, degraded-key preference 5/5, feature importance, fresh training
+on real keys R² 0.860, CLI scoring). `testcases.py`, `bench/harness.py` and
+`bench/make_scripts.py` import the new module.
+
+Measured 2027-01-01: `testcases.py` **236 passed / 0 failed in ~26 s**;
+`testcases.py --real --json E:\am\work\tests\report_ml.json` **269 passed,
+0 skipped, 0 failed in 164.2 s**. Report groups: 18 groups, including `ml`
+93 pass (87 synthetic + 6 real). `bench/make_scripts.py` regenerated
+`bench/scripts/` and `bench/manifest.json` to **269 scripts** (236 synthetic
++ 33 real). One full standalone round was then run: **round 0013 — 269
+passed / 0 skipped / 0 failed in 386.5 s** (4 synthetic workers, real scripts
+sequential), stored under `bench/runs/round_0013/`; the 11 earlier rounds
+(1, 3–12) remain the historical 176-script results.
+
+### 19.4 Document updates
+
+| File | Change |
+|---|---|
+| `engine/anime_mind/learned.py` | new: features, degradations, standardiser, ridge, logistic, dataset, CriticModel |
+| `engine/tools/critic.py` | new: train/report/score CLI |
+| `engine/tools/cases_ml.py` | new: 93 ML cases (87 synthetic + 6 real) |
+| `engine/anime_mind/__init__.py` | exports `learned` |
+| `engine/tools/testcases.py`, `bench/harness.py`, `bench/make_scripts.py` | import `cases_ml`; 269-case header |
+| `DATA.md` | critic model section, metrics, report paths, 269-case counts |
+| `README.md`, `engine/README.md`, `project/README.md` | ML critic section, 269-case matrix, updated test commands |
+| `bench/README.md` | 269-script bench, historical 176-script rounds labelled |
+| `project/25_BUILD_LOG.md` | this §19 |
+
+### 19.5 Unchanged / honest limits
+
+No ONNX generator weights are updated; no emotion model, director critic,
+reward model or RL loop exists; no training dataset beyond generated
+degradations exists; system RAM is still unmeasured; the 176-script
+historical bench rounds remain 176/176 and results are not rewritten.
+

@@ -94,13 +94,41 @@ DirectML. Each is a 768×448 PNG and the run records its manifest in
 |---|---|---|
 | `engine/examples/keys_example.json` | key sheet for `tools/keys.py` | size `[768, 448]`, steps 26, cfg 7.5, negative prompt, character `mio` seed 44, 4 keys (seeds 11/22/33/44) |
 | `engine/examples/scene_example.json` | edit list for `engine/scene.py` | size `[1280, 720]`, fps 24, default transition `cut`, dip colour `[0.055, 0.038, 0.042]`, layers 5, sharpen 0.35, fog 0.02, dust 0.25, grain 0.014, tile 256; 4 shots: `sc_road` 5.0 s `pan_right` amp 1.0; `sc_station` 4.5 s `drift` amp 0.8, dip 1.4 s in; `sc_classroom` 4.5 s `push` amp 0.5, cut in; `sc_rooftop` 5.5 s `tilt` amp 0.7, dip 1.0 s in |
-| `bench/manifest.json` | 176 bench scripts | index, file, group, name, real flag; 149 synthetic + 27 real |
+| `bench/manifest.json` | 269 bench scripts | index, file, group, name, real flag; 236 synthetic + 33 real |
+| `engine/examples/` + `engine/anime_mind/learned.py` | ML critic | 12 features, 7 composite degradation ops, ridge alpha 1.0, logistic lr 0.5 / L2 0.01 / 400 epochs; trained model at `E:\am\work\critic\critic_model.json` |
 
 Edit-list fields the code reads: `size`, `fps`, `transition`, `dip_colour`,
 `layers`, `sharpen`, `fog`, `dust`, `grain`, `tile`, `plates`, `matte`,
 `upscale`, and per shot `image`, `seconds`, `camera`, `amp`, optional
 `transition` (`cut`, `{kind: dissolve, seconds}`, `{kind: dip, seconds}`, or a
 bare number = dissolve), optional per-shot overrides.
+
+---
+
+## 3b. Learned quality critic (ML model) — `E:\am\work\critic\critic_model.json`
+
+Trained by `engine/tools/critic.py train` from the five real keys
+(`sc_road.png`, `sc_station.png`, `sc_classroom.png`, `sc_rooftop.png`,
+`rand_39861.png`; contact sheets skipped) with 24 samples per image = 120
+samples (5 untouched + 115 composite degradations), seed 7, 25 % held out
+(90 train / 30 test). Features and
+algorithms are in `engine/anime_mind/learned.py`; model JSON contains
+standardizer mean/scale, ridge coef/intercept, logistic coef/intercept and
+metrics.
+
+| Metric | Value |
+|---|---|
+| Ridge R2 (held-out) | 0.9506 |
+| Ridge MAE (held-out) | 0.0432 |
+| Logistic accuracy (held-out) | 1.000 |
+| Logistic log-loss (held-out) | 0.0802 |
+| Train R2 / accuracy | 0.9646 / 0.9778 |
+| Top ridge features | lum_mean 0.233, sat_std 0.158, contrast 0.152, lum_std 0.106, colorfulness 0.100 |
+| Real-key scores | all 5 pass; quality 1.000 station/classroom, 0.889 rooftop, 0.845 road, 0.785 random; min pass_prob 0.981 |
+
+The critic JSON is a runtime artifact under `E:\am\work\critic\` (not in git).
+It is supervised learning on synthetic degradation labels, not reinforcement
+learning; it does not update ONNX generator weights.
 
 ---
 
@@ -192,8 +220,8 @@ exposed_fill {mean, max}, thresholds, failures[], passed}`.
 
 ### Test report JSON (`testcases.py --json PATH`)
 
-`cases`, `passed`, `skipped`, `failed`, `seconds`, `synthetic_total` (149),
-`real_total` (27), `groups {group: {pass, skip, fail}}`, `results[]` (per
+`cases`, `passed`, `skipped`, `failed`, `seconds`, `synthetic_total` (236),
+`real_total` (33), `groups {group: {pass, skip, fail}}`, `results[]` (per
 case: group, name, real, status, detail, error, seconds).
 
 ### Bench round JSON (`bench/runs/round_NNNN/`)
@@ -212,9 +240,14 @@ case: group, name, real, status, detail, error, seconds).
 
 | Where | What | Measured |
 |---|---|---|
-| `bench\runs\round_0001`, `0003`–`0012` | 11 complete rounds of the 176 standalone scripts | **176 passed / 0 skipped / 0 failed** per round (1,936 script runs) |
-| `bench\history.jsonl`, `latest_summary.json`, `state.json` | round history, newest summary, next round number (13) | round times: 0001 194.3 s; 0003 327.2 s; 0004 309.9 s; 0005 321.7 s; 0006 319.5 s; 0007 288.3 s; 0008 306.5 s; 0009 319.2 s; 0010 294.2 s; 0011 183.3 s; 0012 173.1 s |
-| `E:\am\work\tests\report.json` | full in-process matrix with `--real` | 176 passed, 0 skipped, 0 failed |
+| `bench\runs\round_0001`, `0003`–`0012` | 11 complete historical rounds of the 176 standalone scripts (pre-ML) | **176 passed / 0 skipped / 0 failed** per round (1,936 script runs) |
+| `bench\runs\round_0013` | first complete round of the 269 standalone scripts (with ML critic) | **269 passed / 0 skipped / 0 failed** in 386.5 s |
+| `bench\scripts\` (269 files) + `bench\manifest.json` | regenerated after the ML critic was added | 236 synthetic + 33 real |
+| `bench\history.jsonl`, `latest_summary.json`, `state.json` | round history, newest summary, next round number (14) | round times: 0001 194.3 s; 0003 327.2 s; 0004 309.9 s; 0005 321.7 s; 0006 319.5 s; 0007 288.3 s; 0008 306.5 s; 0009 319.2 s; 0010 294.2 s; 0011 183.3 s; 0012 173.1 s; 0013 386.5 s |
+| `E:\am\work\tests\report.json` | pre-ML full in-process matrix with `--real` | 176 passed, 0 skipped, 0 failed |
+| `E:\am\work\tests\report_ml.json` | full in-process matrix with `--real` after the ML critic | 269 passed, 0 skipped, 0 failed |
+| `E:\am\work\tests\critic_train.txt` | `critic.py train` output | ridge R2 0.9506, MAE 0.0432, logistic acc 1.000, log-loss 0.0802 |
+| `E:\am\work\critic\critic_model.json` | trained quality critic JSON runtime artifact | 12 features, 5 images, 120 samples (90 train / 30 test) |
 | `E:\am\work\tests\synth_report.json` | synthetic only | 149 passed |
 | `E:\am\work\tests\real_report.json`, `real_models_report.json` | real subsets | 27 passed / 10 passed |
 | `E:\am\work\tests\run_*.txt`, `final_stdout.txt`, `*_stderr.txt` | captured stdout/stderr of runs | — |
@@ -222,8 +255,9 @@ case: group, name, real, status, detail, error, seconds).
 
 Group counts: synthetic `image_ops` 9, `camera` 11, `parallax` 20,
 `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
-`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7 (149);
-real `real-assets` 7, `real-models` 10, `real-pipeline` 10 (27).
+`plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7,
+`ml` 87 (236); real `real-assets` 7, `real-models` 10, `real-pipeline` 10,
+`ml` 6 (33).
 
 ---
 
@@ -233,7 +267,7 @@ real `real-assets` 7, `real-models` 10, `real-pipeline` 10 (27).
 :: complete project: keys (skipped if present) -> build shots -> QC -> MP4
 E:\am\.venv\Scripts\python.exe engine\run_all.py
 
-:: same with the full test gate first (selftest 60 checks + 176 cases --real)
+:: same with the full test gate first (selftest 60 checks + 269 cases --real)
 E:\am\.venv\Scripts\python.exe engine\run_all.py --tests
 
 :: regenerate the four keys deterministically (43-68 s each)

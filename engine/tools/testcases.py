@@ -1,4 +1,4 @@
-"""Development test matrix for ANIME-MIND: 176 named cases (149 synthetic + 27 real).
+"""Development test matrix for ANIME-MIND: 269 named cases (236 synthetic + 33 real).
 
 Run the fast synthetic matrix (no GPU, no model files, a few seconds):
 
@@ -144,6 +144,7 @@ def main() -> int:
     import cases_core  # noqa: F401
     import cases_stack  # noqa: F401
     import cases_real  # noqa: F401
+    import cases_ml  # noqa: F401
 
     if a.list:
         for c in select(a):

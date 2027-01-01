@@ -1,6 +1,6 @@
-# bench — standalone 176-script development test bench
+# bench — standalone 269-script development test bench
 
-`bench/` holds **176 standalone test scripts** generated from the ANIME-MIND
+`bench/` holds **269 standalone test scripts** generated from the ANIME-MIND
 development matrix (`engine/tools/testcases.py`) plus a round runner that
 executes each script as its own Python process and stores every result under
 `bench/runs/`.
@@ -10,10 +10,12 @@ repository here (code, scripts and complete round results together). No
 training code exists to move — training is still blocked by Smart App Control
 — so this folder is the project's standing test bench.
 
-Why 176: the matrix has 176 named cases — **149 synthetic** (no model files, no
-GPU needed) and **27 real-model integration** cases (ONNX Runtime DirectML
-stack in `E:\am\models` + generated keys in `E:\am\work`). One script per case,
-which is above the requested 150+.
+Why 269: the matrix has 269 named cases — **236 synthetic** (no model files, no
+GPU needed, including 87 learned-critic cases) and **33 real-model integration**
+cases (ONNX Runtime DirectML stack in `E:\am\models` + generated keys in
+`E:\am\work`, including 6 real critic cases). One script per case, which is
+above the requested 150+. The first 176 scripts predate the ML critic; scripts
+177–269 are the `ml` group.
 
 ## Layout
 
@@ -23,7 +25,7 @@ bench\
 ├── manifest.json           ordered list of scripts: index, file, group, name, real
 ├── make_scripts.py         regenerates scripts/ + manifest.json from testcases.py
 ├── harness.py              runs one named case in a scratch dir, prints result, writes result JSON
-├── scripts\                176 standalone scripts (001_s_... synthetic, 150_r_... real)
+├── scripts\                269 standalone scripts (synthetic _s_, real _r_)
 ├── run_round.py            round runner: locking, stale-round recovery, parallel synthetic, sequential real
 ├── runs\round_0001\        complete rounds: results\*.json (176), round.json, summary.json, round.log
 ├── runs\_incomplete\       quarantined partial rounds (moved here automatically, never counted)
@@ -57,7 +59,7 @@ result; `KEEP_SCRATCH=1` keeps the scratch artifacts.
 ## Running rounds
 
 ```bat
-:: one full round: 149 synthetic (4 workers) then 27 real (sequential), ~3-5.5 min
+:: one full round: 236 synthetic (4 workers) then 33 real (sequential), ~5-7 min
 E:\am\.venv\Scripts\python.exe bench\run_round.py
 
 :: several rounds back to back
@@ -92,7 +94,8 @@ E:\am\.venv\Scripts\python.exe bench\make_scripts.py
 
 ## Measured results
 
-All complete rounds are stored in `runs\` (11 rounds: 1 and 3–12). History: the
+All complete rounds are stored in `runs\` (11 rounds: 1 and 3–12, all run on the
+pre-ML 176-script matrix; they are historical and not rewritten). History: the
 2026-12-26 schedule completed rounds 1 and 3–10 (all 176/176); round 2 was interrupted at
 157/176 results and the scheduled round 11 at 160/176 when the session stopped
 (both partial runs, not test failures, removed when the bench moved). On
@@ -114,12 +117,16 @@ dir, confirming both are cleaned/quarantined on startup.
 | 0010 | 176 | 176 | 0 | 294.2 s |
 | 0011 (after move) | 176 | 176 | 0 | 183.3 s |
 | 0012 (after move) | 176 | 176 | 0 | 173.1 s |
+| 0013 (269-script, ML) | 269 | 269 | 0 | 386.5 s |
 
-Every complete round: **176 passed, 0 skipped, 0 failed**. Slowest scripts are
-the real shot-build/QC cases (10–18 s each), because each script reloads its
-ONNX sessions — deliberate process isolation, not the speed of the in-process
-matrix (`testcases.py --real` runs the same 27 cases in ~65 s with cached
-sessions).
+Every historical round 0001–0012: **176 passed, 0 skipped, 0 failed** on the
+176-script matrix. After the ML critic was added, `make_scripts.py` regenerated
+`scripts\` and `manifest.json` to **269 scripts** (236 synthetic + 33 real);
+round 0013 is the first full round on that matrix: **269 passed / 0 skipped /
+0 failed** in 386.5 s (93 `ml` cases: 87 synthetic + 6 real). Slowest scripts are the real shot-build/QC cases
+(10–18 s each), because each script reloads its ONNX sessions — deliberate
+process isolation, not the speed of the in-process matrix (`testcases.py
+--real` runs the same cases with cached sessions).
 
 The schedule used on 2026-12-26 (an OpenCode automation every 10 minutes,
 `run_round.py --rounds 1 --jobs 4 >> automation_console.log`) expired after 24
