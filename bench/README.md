@@ -92,8 +92,8 @@ E:\am\.venv\Scripts\python.exe bench\make_scripts.py
 
 ## Measured results
 
-All complete rounds are stored in `runs\` (rounds 1 and 3–12). History: the
-2026-12-26 schedule ran rounds 1–10 (all 176/176); round 2 was interrupted at
+All complete rounds are stored in `runs\` (11 rounds: 1 and 3–12). History: the
+2026-12-26 schedule completed rounds 1 and 3–10 (all 176/176); round 2 was interrupted at
 157/176 results and the scheduled round 11 at 160/176 when the session stopped
 (both partial runs, not test failures, removed when the bench moved). On
 2027-01-01, after the move into the repo, two fresh full rounds were run

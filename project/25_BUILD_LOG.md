@@ -969,7 +969,7 @@ blocked (Smart App Control, no admin, no PyTorch) — so the bench is the
 project's only standing test code. Moved: `harness.py`, `make_scripts.py`,
 `run_round.py`, `manifest.json`, all 176 scripts in `scripts/`, `README.md`,
 `history.jsonl`, `latest_summary.json`, `state.json`, both console logs, and
-the ten complete round directories (`round_0001`, `round_0003`–`round_0010`,
+the nine complete round directories (`round_0001`, `round_0003`–`round_0010`,
 each 176 per-script JSON results + `round.json` + `summary.json` +
 `round.log`).
 
@@ -1008,8 +1008,9 @@ and `172_r_real_pipeline...`):
 | 0011 | 176 | **176** | 0 | 0 | 183.3 s |
 | 0012 | 176 | **176** | 0 | 0 | 173.1 s |
 
-Combined with the ten complete historical rounds (176/176 each), every
-complete round on record is **176 passed, 0 skipped, 0 failed**. Initial
+Combined with the nine complete historical rounds (176/176 each), every
+complete round on record (11 rounds, 1,936 script runs) is **176 passed, 0
+skipped, 0 failed**. Initial
 rounds 1 and 3–10 took 194–327 s under the automated schedule; rounds 11–12
 ran in 173–183 s (machine idle). The full 2026-12-26 automation expired after
 24 h / 16 runs and its status is `done`; rounds 11–12 were manual. Result
@@ -1031,4 +1032,58 @@ artifacts live in `bench/runs/round_0011/` and `bench/runs/round_0012/`.
 No training code or training dataset exists; system RAM is still unmeasured;
 the QC gate and the 60-check `selftest.py` remain as before. The bench is a
 repeated execution of the same 176 named cases, not new coverage.
+
+## 18. One-command project run and data inventory (2027-01-01)
+
+### 18.1 `engine/run_all.py`
+
+New single entry point for the complete working pipeline:
+
+```bat
+E:\am\.venv\Scripts\python.exe engine\run_all.py
+```
+
+It checks the seven model files the pipeline loads, checks the four keys in
+`E:\am\work\gen` and skips generation when all are present (or regenerates
+them with `--force-keys`), then runs `engine/scene.py --edit
+engine/examples/scene_example.json --out E:\am\work\scene\scene.mp4 --qc`.
+Options: `--tests` (runs `selftest.py` then `testcases.py --real` first),
+`--no-encode`, `--no-upscale`, `--no-matte`, `--plates semantic|depth`,
+`--work`, `--sheet`, `--edit`, `--out`, `--crf`, `--qc-samples`. It exits
+non-zero if key generation, a test, or the QC gate fails.
+
+### 18.2 `DATA.md`
+
+New root document detailing all project data with measured values: the two
+stores (repo vs `E:\am`), all model files with source, size, sha256 and
+licence; the four generated keys plus the random-prompt case with prompts,
+seeds, sizes, hashes and timings; the scene edit lists; the three rendered
+MP4s with specs/hashes/QC; per-shot plate, matte, identity, flicker and
+exposed-fill measurements; JSON schemas for the metrics/report/bench files;
+test report data; and reproduction commands. It also records clearly that no
+training dataset or checkpoint exists.
+
+### 18.3 Fresh end-to-end render
+
+`engine/run_all.py` was run once from the repo on 2027-01-01. The four keys
+were skipped as present; all four shots built in 2.3–2.9 s each; the QC gate
+passed 4/4 (identity 0.0 on the three environment shots and 0.00087 on the
+rooftop; flicker max ≤ 0.0087; exposed fill ≤ 0.0048); 468 frames encoded at
+109.26 s = 0.233 s/frame (4.28 fps, 0.18× realtime, whole command 133.3 s),
+exit 0. The output is bit-identical to the 2026-12-26 `scene/scene.mp4`
+(sha256 `67c2b568f35545e0…`, 43.48 MB). Console capture:
+`E:\am\work\tests\run_all_console.txt`; metrics:
+`E:\am\work\scene\scene_metrics.json`; both recorded in `DATA.md`.
+
+### 18.4 Document updates
+
+| File | Change |
+|---|---|
+| `DATA.md` | new: full data inventory |
+| `engine/run_all.py` | new: one-command pipeline runner |
+| `README.md` | "Run the complete project" section, `DATA.md` link, corrected bench round count (11) |
+| `engine/README.md` | "Run the complete project (`run_all.py`)" section |
+| `project/README.md` | links to `engine/README.md`, `DATA.md`, `bench/README.md`; corrected round count |
+| `project/25_BUILD_LOG.md` | §17 counts corrected, this §18 |
+| `bench/README.md` | corrected historical round description |
 

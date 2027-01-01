@@ -230,6 +230,19 @@ Apache-2.0. SegFormer-B0 ADE20K weights come from
 check it before shipping. See `../project/20_LEGAL_ETHICS.md` and
 `../project/24_BIBLIOGRAPHY.md` before shipping anything.
 
+## Run the complete project (`run_all.py`)
+
+`engine/run_all.py` is the single entry point for the whole working pipeline:
+it checks the model files, skips key generation when the four keys exist (or
+regenerates them with `--force-keys`), then calls `scene.py --qc` to build
+every shot, run the QC gate and encode `E:\am\work\scene\scene.mp4` with
+`scene_metrics.json` beside it. `--tests` runs `selftest.py` and
+`testcases.py --real` first; `--no-encode`, `--no-upscale`, `--no-matte`,
+`--plates depth`, `--work`, `--edit`, `--out`, `--crf` and `--qc-samples`
+forward the same options as `scene.py`. Exit code is non-zero on a QC
+failure. Every model, key, prompt, seed, hash and measured value is listed in
+[`../DATA.md`](../DATA.md).
+
 ## Standing test bench (`bench/`)
 
 For repeated execution outside a single process, [`../bench/`](../bench/README.md)

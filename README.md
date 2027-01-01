@@ -15,7 +15,37 @@ A local, emotion-first anime production engine documented in full. Nothing here 
 | See every hard problem, ranked | [`project/03_PROBLEMS.md`](project/03_PROBLEMS.md) |
 | See what the first output will look like | [`project/18_FIRST_OUTPUT.md`](project/18_FIRST_OUTPUT.md) |
 | Run the thing that already works | [`engine/README.md`](engine/README.md) + [`project/25_BUILD_LOG.md`](project/25_BUILD_LOG.md) |
+| Run the complete project with one command | `E:\am\.venv\Scripts\python.exe engine\run_all.py` (see below) |
+| Inspect every model, key, prompt, seed, hash and measurement | [`DATA.md`](DATA.md) |
 | Start building next week | [`project/17_ROADMAP.md`](project/17_ROADMAP.md) + [`project/21_TOOLING.md`](project/21_TOOLING.md) |
+
+## Run the complete project
+
+One command runs the whole working pipeline end to end — keyframes (skipped
+when the four keys already exist), per-shot build (upscale → depth → ISNet
+matte → SegFormer semantic plates → parallax → atmosphere), the QC gate
+(identity, flicker, exposed fill) and the FFmpeg encode:
+
+```bat
+E:\am\.venv\Scripts\python.exe engine\run_all.py
+```
+
+Useful variants:
+
+```bat
+E:\am\.venv\Scripts\python.exe engine\run_all.py --tests        :: selftest 60 checks + 176 cases --real, then render
+E:\am\.venv\Scripts\python.exe engine\run_all.py --force-keys   :: regenerate the 4 keys first (~4.5 min)
+E:\am\.venv\Scripts\python.exe engine\run_all.py --no-encode    :: build shots + QC only
+E:\am\.venv\Scripts\python.exe engine\run_all.py --no-upscale --no-matte
+```
+
+Default output: `E:\am\work\scene\scene.mp4` (19.5 s, 1280×720, 24 fps,
+468 unique frames, 4 shots) with `scene_metrics.json` beside it. The first
+render measured **84.8 s = 0.181 s/frame** on an idle machine; expect
+0.18–0.27 s/frame depending on load (~2–3 min). The script exits non-zero if
+the QC gate fails. `DATA.md` lists every input (models, prompts, seeds,
+hashes) and every measured value (plates, nearness, QC metrics, render
+timings).
 
 ## The 25-document set
 
@@ -61,7 +91,7 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
 | Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
 | Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none trained |
-| Tests | **176 named cases, all passing** — `engine/tools/testcases.py` (149 synthetic in ~6 s, 27 real-model in ~62 s with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` (12 complete rounds stored, 176/176 each) |
+| Tests | **176 named cases, all passing** — `engine/tools/testcases.py` (149 synthetic in ~6 s, 27 real-model in ~62 s with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` (11 complete rounds stored, 176/176 each) |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
 The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, split into semantic plates (character as one matte-defined plate over a row-filled backplate), measured by the `--qc` shot gate, cut into a 19.5-second scene with dips, at $0, with no PyTorch and no cloud. Build is 2.3–3.0 s per shot on a fresh run (5.8–7.7 s when the machine was throttled) and compositing 0.1–0.6 s per frame depending on load. Nothing here claims a film has been made.

@@ -77,6 +77,12 @@ Anime is not "video with a filter on it". It is a **layered, deliberately under-
 | `24_BIBLIOGRAPHY.md` | Every paper, dataset and tool referenced, with links. |
 | `25_BUILD_LOG.md` | What was really built and measured: versions, timings, bugs, revised plan. |
 
+Outside this specification folder: [`../engine/README.md`](../engine/README.md)
+documents the working runtime (`run_all.py` is the single end-to-end
+command), [`../DATA.md`](../DATA.md) is the full data inventory (every model,
+hash, prompt, seed and measured QC/render value), and
+[`../bench/README.md`](../bench/README.md) documents the 176-script bench.
+
 ---
 
 ## Suggested reading orders
@@ -179,10 +185,10 @@ pooled, 27 real sequential) and stores per-script JSON, round summary and log
 under `bench/runs/round_NNNN/` plus `bench/history.jsonl` and
 `bench/latest_summary.json`. Interrupted rounds (no `summary.json`) are
 moved to `bench/runs/_incomplete/` on the next start and never counted;
-scratch directories are auto-cleaned; runtime output is git-ignored. Ten
+scratch directories are auto-cleaned; runtime output is git-ignored. Nine
 complete rounds from the first continuous schedule were stored before the
-move from `E:\am\train-test-150` (see `bench/README.md` and
-`25_BUILD_LOG.md` §17).
+move from `E:\am\train-test-150`, and two more were run after the move (11
+complete rounds in total; see `bench/README.md` and `25_BUILD_LOG.md` §17).
 
 Workflow rule for future changes: run the synthetic suite before every
 commit (it is the fast gate) and `--real` before claiming a pipeline change
