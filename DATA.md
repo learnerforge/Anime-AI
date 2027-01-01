@@ -94,7 +94,7 @@ DirectML. Each is a 768×448 PNG and the run records its manifest in
 |---|---|---|
 | `engine/examples/keys_example.json` | key sheet for `tools/keys.py` | size `[768, 448]`, steps 26, cfg 7.5, negative prompt, character `mio` seed 44, 4 keys (seeds 11/22/33/44) |
 | `engine/examples/scene_example.json` | edit list for `engine/scene.py` | size `[1280, 720]`, fps 24, default transition `cut`, dip colour `[0.055, 0.038, 0.042]`, layers 5, sharpen 0.35, fog 0.02, dust 0.25, grain 0.014, tile 256; 4 shots: `sc_road` 5.0 s `pan_right` amp 1.0; `sc_station` 4.5 s `drift` amp 0.8, dip 1.4 s in; `sc_classroom` 4.5 s `push` amp 0.5, cut in; `sc_rooftop` 5.5 s `tilt` amp 0.7, dip 1.0 s in |
-| `bench/manifest.json` | 289 bench scripts | index, file, group, name, real flag; 256 synthetic + 33 real |
+| `bench/manifest.json` | 309 bench scripts | index, file, group, name, real flag; 276 synthetic + 33 real |
 | `engine/examples/` + `engine/anime_mind/learned.py` | ML critic | 12 features, 7 composite degradation ops, ridge alpha 1.0, logistic lr 0.5 / L2 0.01 / 400 epochs; trained model at `E:\am\work\critic\critic_model.json` |
 
 Edit-list fields the code reads: `size`, `fps`, `transition`, `dip_colour`,
@@ -220,7 +220,7 @@ exposed_fill {mean, max}, thresholds, failures[], passed}`.
 
 ### Test report JSON (`testcases.py --json PATH`)
 
-`cases`, `passed`, `skipped`, `failed`, `seconds`, `synthetic_total` (256),
+`cases`, `passed`, `skipped`, `failed`, `seconds`, `synthetic_total` (276),
 `real_total` (33), `groups {group: {pass, skip, fail}}`, `results[]` (per
 case: group, name, real, status, detail, error, seconds).
 
@@ -243,22 +243,26 @@ case: group, name, real, status, detail, error, seconds).
 | `bench\runs\round_0001`, `0003`–`0012` | 11 complete historical rounds of the 176 standalone scripts (pre-ML) | **176 passed / 0 skipped / 0 failed** per round (1,936 script runs) |
 | `bench\runs\round_0013` | complete round of the 269 standalone scripts (first ML matrix) | **269 passed / 0 skipped / 0 failed** in 386.5 s |
 | `bench\runs\round_0014` | complete round of the 289 standalone scripts (+20 ML cases) | **289 passed / 0 skipped / 0 failed** in 415.0 s |
-| `bench\scripts\` (289 files) + `bench\manifest.json` | regenerated after 20 extra ML cases | 256 synthetic + 33 real |
-| `bench\history.jsonl`, `latest_summary.json`, `state.json` | round history, newest summary, next round number (15) | round times: 0001 194.3 s; 0003 327.2 s; 0004 309.9 s; 0005 321.7 s; 0006 319.5 s; 0007 288.3 s; 0008 306.5 s; 0009 319.2 s; 0010 294.2 s; 0011 183.3 s; 0012 173.1 s; 0013 386.5 s; 0014 415.0 s |
+| `bench\runs\round_0015` | complete round of the 309 standalone scripts (+20 more ML cases) | **309 passed / 0 skipped / 0 failed** in 402.4 s |
+| `bench\scripts\` (309 files) + `bench\manifest.json` | regenerated after 40 extra ML cases (two waves of 20) | 276 synthetic + 33 real |
+| `bench\history.jsonl`, `latest_summary.json`, `state.json` | round history, newest summary, next round number (16) | round times: 0001 194.3 s; 0003 327.2 s; 0004 309.9 s; 0005 321.7 s; 0006 319.5 s; 0007 288.3 s; 0008 306.5 s; 0009 319.2 s; 0010 294.2 s; 0011 183.3 s; 0012 173.1 s; 0013 386.5 s; 0014 415.0 s; 0015 402.4 s |
 | `E:\am\work\tests\report.json` | pre-ML full in-process matrix with `--real` | 176 passed, 0 skipped, 0 failed |
 | `E:\am\work\tests\report_ml.json` | full in-process matrix with `--real` after the first ML critic wave | 269 passed, 0 skipped, 0 failed |
 | `E:\am\work\tests\report_ml2.json` | full in-process matrix with `--real` after 20 extra ML cases | 289 passed, 0 skipped, 0 failed |
+| `E:\am\work\tests\report_ml3.json` | full in-process matrix with `--real` after 40 extra ML cases | 309 passed, 0 skipped, 0 failed |
 | `E:\am\work\tests\critic_train.txt` | `critic.py train` output | ridge R2 0.9506, MAE 0.0432, logistic acc 1.000, log-loss 0.0802 |
 | `E:\am\work\critic\critic_model.json` | trained quality critic JSON runtime artifact | 12 features, 5 images, 120 samples (90 train / 30 test) |
 | `E:\am\work\tests\synth_report.json` | synthetic only | 149 passed |
 | `E:\am\work\tests\real_report.json`, `real_models_report.json` | real subsets | 27 passed / 10 passed |
 | `E:\am\work\tests\run_*.txt`, `final_stdout.txt`, `*_stderr.txt` | captured stdout/stderr of runs | — |
 | `E:\am\work\tests\run_all_console.txt` | output of `engine/run_all.py` (2027-01-01) | 4 keys skipped, 4/4 shots QC PASS, 468 frames, 109.26 s render, 133.3 s total, exit 0 |
+| `E:\am\work\tests\run_all_ml3_console.txt` | output of `engine/run_all.py` after the 309-case wave (2027-01-01) | 4 keys skipped, 4/4 shots QC PASS, 468 frames, 250.59 s render, 313.4 s total, exit 0; output bit-identical (sha256 67c2b568…) |
+| `E:\am\work\tests\random_render_console.txt` | output of `engine/scene.py` on `random/scene.json` (2027-01-01) | 5 plates, QC PASS, 96 frames, 49.06 s render, sha256 8057004d… |
 
 Group counts: synthetic `image_ops` 9, `camera` 11, `parallax` 20,
 `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
 `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7,
-`ml` 107 (256); real `real-assets` 7, `real-models` 10, `real-pipeline` 10,
+`ml` 127 (276); real `real-assets` 7, `real-models` 10, `real-pipeline` 10,
 `ml` 6 (33).
 
 ---
@@ -269,7 +273,7 @@ Group counts: synthetic `image_ops` 9, `camera` 11, `parallax` 20,
 :: complete project: keys (skipped if present) -> build shots -> QC -> MP4
 E:\am\.venv\Scripts\python.exe engine\run_all.py
 
-:: same with the full test gate first (selftest 60 checks + 289 cases --real)
+:: same with the full test gate first (selftest 60 checks + 309 cases --real)
 E:\am\.venv\Scripts\python.exe engine\run_all.py --tests
 
 :: regenerate the four keys deterministically (43-68 s each)

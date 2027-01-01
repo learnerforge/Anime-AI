@@ -1,4 +1,4 @@
-"""Development test matrix for ANIME-MIND: 289 named cases (256 synthetic + 33 real).
+"""Development test matrix for ANIME-MIND: 309 named cases (276 synthetic + 33 real).
 
 Run the fast synthetic matrix (no GPU, no model files, a few seconds):
 

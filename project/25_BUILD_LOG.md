@@ -1209,3 +1209,46 @@ Measured 2027-01-01: `testcases.py` synthetic **256 passed / 0 failed in ~34 s**
 sequential), stored under `bench/runs/round_0014/`. Round 0013 remains the
 stored 269-script result.
 
+## 21. Twenty more ML test cases (309-case matrix) and fresh video renders (2027-01-01)
+
+Twenty further synthetic ML cases were added to `engine/tools/cases_ml.py`
+(no new model files needed), taking the matrix from 289 to **309 cases (276
+synthetic + 33 real)** and `ml` from 113 to **133 cases (127 synthetic + 6
+real)**:
+
+| Area | New cases |
+|---|---|
+| Feature bounds | sharpness non-negative on noise; entropy in 0..1; dark/bright fractions valid and disjoint; saturation mean/std bounded; contrast in 0..1; warmth equals mean red minus blue; zeros image has zero edges/sharpness |
+| Degradations | darken at severity 1 yields near-black; fade at severity 1 makes black white; brighten monotonic in severity; noise at severity 1 keeps shape/dtype/uint8 range; downscale keeps odd dimensions; half saturation lowers saturation without greying |
+| Dataset labels/meta | labels equal 1 − severity; metadata kinds (`composite`/`none`) and severities valid |
+| CriticModel / CLI | predict_features rejects wrong width; save twice writes identical bytes; feature_importance matches report; CLI report on corrupt model exits non-zero; CLI score --features returns 12 finite values |
+
+Measured 2027-01-01: synthetic **276 passed / 0 failed in 37.9 s**;
+`testcases.py --real --json E:\am\work\tests\report_ml3.json` **309 passed,
+0 skipped, 0 failed in 174.32 s**. `bench/make_scripts.py` regenerated
+`bench/scripts/` and `bench/manifest.json` to **309 scripts** (276 synthetic
++ 33 real).
+
+Videos were re-rendered with the unchanged pipeline and keys:
+
+- `engine/run_all.py` -> `E:\am\work\scene\scene.mp4`: 4 keys skipped,
+  4/4 shots QC PASS (identity 0.00000/0.00000/0.00000/0.00087; flicker max
+  ≤ 0.0087; exposed fill ≤ 0.0048), 19.50 s, 468 unique/written frames,
+  render 250.59 s (0.535 s/frame, 1.87 fps, 0.08× realtime), whole command
+  313.4 s, exit 0. sha256 `67c2b568f35545e0d8cbe32661a0c07c5c3a98153f9107de02e28b787d304bb1`
+  (43,484,073 bytes) — bit-identical to the earlier render. Console:
+  `E:\am\work\tests\run_all_ml3_console.txt`.
+- `engine/scene.py --edit E:\am\work\random\scene.json --out E:\am\work\random\random.mp4 --qc`
+  -> 5 plates, QC PASS (identity 0.00055, flicker 0.0023/0.0034, exposed
+  0.0005), 4.00 s, 96 unique/written frames, render 49.06 s (0.511 s/frame,
+  1.96 fps), sha256 `8057004db9752699b5418c6b4a535f426d7c495c0f69a2d94a3ef817ea595c04`
+  (9,661,437 bytes). Console: `E:\am\work\tests\random_render_console.txt`.
+
+The renders were slower than the earlier 133 s scene run (250.6 s render) on
+the same machine with no code changes; per-frame cost varies with load, and
+the output bytes are identical.
+
+**Round 0015** ran the regenerated 309-script bench: **309 passed / 0 skipped
+/ 0 failed in 402.4 s** (4 synthetic workers, real scripts sequential),
+stored under `bench/runs/round_0015/`.
+

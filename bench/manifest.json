@@ -1,8 +1,8 @@
 {
   "generated_from": "E:\\GitHub Projects\\Anime-AI\\engine\\tools\\testcases.py",
   "repo": "E:\\GitHub Projects\\Anime-AI",
-  "total": 289,
-  "synthetic": 256,
+  "total": 309,
+  "synthetic": 276,
   "real": 33,
   "scripts": [
     {
@@ -2271,47 +2271,207 @@
     },
     {
       "index": 284,
-      "file": "scripts/284_r_ml_trained_critic_model_file_exists_with_valid_schema_and_metrics.py",
+      "file": "scripts/284_s_ml_extract_features_sharpness_is_non_negative_on_random_noise.py",
+      "group": "ml",
+      "name": "extract_features sharpness is non-negative on random noise",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 285,
+      "file": "scripts/285_s_ml_extract_features_entropy_stays_within_0_to_1.py",
+      "group": "ml",
+      "name": "extract_features entropy stays within 0 to 1",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 286,
+      "file": "scripts/286_s_ml_extract_features_dark_and_bright_fractions_are_valid_and_disjoin.py",
+      "group": "ml",
+      "name": "extract_features dark and bright fractions are valid and disjoint",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 287,
+      "file": "scripts/287_s_ml_extract_features_saturation_mean_and_std_are_bounded.py",
+      "group": "ml",
+      "name": "extract_features saturation mean and std are bounded",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 288,
+      "file": "scripts/288_s_ml_extract_features_contrast_stays_between_zero_and_one.py",
+      "group": "ml",
+      "name": "extract_features contrast stays between zero and one",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 289,
+      "file": "scripts/289_s_ml_extract_features_warmth_equals_mean_red_minus_blue.py",
+      "group": "ml",
+      "name": "extract_features warmth equals mean red minus blue",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 290,
+      "file": "scripts/290_s_ml_extract_features_zeros_image_has_zero_edges_and_sharpness.py",
+      "group": "ml",
+      "name": "extract_features zeros image has zero edges and sharpness",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 291,
+      "file": "scripts/291_s_ml_darken_at_severity_1_leaves_a_near_black_image.py",
+      "group": "ml",
+      "name": "darken at severity 1 leaves a near-black image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 292,
+      "file": "scripts/292_s_ml_fade_at_severity_1_turns_a_black_image_white.py",
+      "group": "ml",
+      "name": "fade at severity 1 turns a black image white",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 293,
+      "file": "scripts/293_s_ml_brighten_raises_lum_mean_monotonically_with_severity.py",
+      "group": "ml",
+      "name": "brighten raises lum_mean monotonically with severity",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 294,
+      "file": "scripts/294_s_ml_noise_at_severity_1_keeps_shape_dtype_and_uint8_range.py",
+      "group": "ml",
+      "name": "noise at severity 1 keeps shape dtype and uint8 range",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 295,
+      "file": "scripts/295_s_ml_downscale_on_odd_dimensions_preserves_the_original_shape.py",
+      "group": "ml",
+      "name": "downscale on odd dimensions preserves the original shape",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 296,
+      "file": "scripts/296_s_ml_half_saturation_lowers_saturation_without_greying_the_image.py",
+      "group": "ml",
+      "name": "half saturation lowers saturation without greying the image",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 297,
+      "file": "scripts/297_s_ml_synthetic_dataset_labels_equal_one_minus_severity.py",
+      "group": "ml",
+      "name": "synthetic_dataset labels equal one minus severity",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 298,
+      "file": "scripts/298_s_ml_synthetic_dataset_metadata_kinds_and_severities_are_valid.py",
+      "group": "ml",
+      "name": "synthetic_dataset metadata kinds and severities are valid",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 299,
+      "file": "scripts/299_s_ml_criticmodel_predict_features_rejects_the_wrong_feature_width.py",
+      "group": "ml",
+      "name": "CriticModel predict_features rejects the wrong feature width",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 300,
+      "file": "scripts/300_s_ml_criticmodel_save_twice_writes_identical_bytes.py",
+      "group": "ml",
+      "name": "CriticModel save twice writes identical bytes",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 301,
+      "file": "scripts/301_s_ml_criticmodel_feature_importance_matches_report_ridge_importance.py",
+      "group": "ml",
+      "name": "CriticModel feature_importance matches report ridge_importance",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 302,
+      "file": "scripts/302_s_ml_critic_py_report_on_a_corrupt_model_exits_non_zero.py",
+      "group": "ml",
+      "name": "critic.py report on a corrupt model exits non-zero",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 303,
+      "file": "scripts/303_s_ml_critic_py_score_features_returns_twelve_finite_values.py",
+      "group": "ml",
+      "name": "critic.py score --features returns twelve finite values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 304,
+      "file": "scripts/304_r_ml_trained_critic_model_file_exists_with_valid_schema_and_metrics.py",
       "group": "ml",
       "name": "trained critic model file exists with valid schema and metrics",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 285,
-      "file": "scripts/285_r_ml_trained_critic_passes_all_five_real_keys.py",
+      "index": 305,
+      "file": "scripts/305_r_ml_trained_critic_passes_all_five_real_keys.py",
       "group": "ml",
       "name": "trained critic passes all five real keys",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 286,
-      "file": "scripts/286_r_ml_trained_critic_prefers_a_real_key_over_its_degraded_copy.py",
+      "index": 306,
+      "file": "scripts/306_r_ml_trained_critic_prefers_a_real_key_over_its_degraded_copy.py",
       "group": "ml",
       "name": "trained critic prefers a real key over its degraded copy",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 287,
-      "file": "scripts/287_r_ml_trained_critic_feature_importance_ranks_sharpness_and_contrast.py",
+      "index": 307,
+      "file": "scripts/307_r_ml_trained_critic_feature_importance_ranks_sharpness_and_contrast.py",
       "group": "ml",
       "name": "trained critic feature importance ranks sharpness and contrast",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 288,
-      "file": "scripts/288_r_ml_fresh_critic_trained_on_the_real_keys_reaches_r2_0_8.py",
+      "index": 308,
+      "file": "scripts/308_r_ml_fresh_critic_trained_on_the_real_keys_reaches_r2_0_8.py",
       "group": "ml",
       "name": "fresh critic trained on the real keys reaches R2 0.8",
       "real": true,
       "kind": "real"
     },
     {
-      "index": 289,
-      "file": "scripts/289_r_ml_critic_py_scores_a_real_key_with_the_trained_model.py",
+      "index": 309,
+      "file": "scripts/309_r_ml_critic_py_scores_a_real_key_with_the_trained_model.py",
       "group": "ml",
       "name": "critic.py scores a real key with the trained model",
       "real": true,

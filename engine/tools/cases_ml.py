@@ -1271,6 +1271,221 @@ def _(d):
     return "alpha 0.5, l2 0.02, lr 0.3, epochs 50, seed 9"
 
 
+# ------------------------------------------ 20 more ML cases (matrix wave 3)
+@case("ml", "extract_features sharpness is non-negative on random noise")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    rng = np.random.default_rng(21)
+    noise = rng.integers(0, 256, (32, 32, 3), dtype=np.uint8)
+    f = dict(zip(FEATURE_NAMES, extract_features(noise)))
+    need(f["sharpness"] >= 0.0 and np.isfinite(f["sharpness"]), str(f["sharpness"]))
+    return f"sharpness {f['sharpness']:.3f}"
+
+
+@case("ml", "extract_features entropy stays within 0 to 1")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    rng = np.random.default_rng(22)
+    for img in (np.zeros((16, 16, 3), np.uint8),
+                rng.integers(0, 256, (32, 32, 3), dtype=np.uint8), _gradient()):
+        e = dict(zip(FEATURE_NAMES, extract_features(img)))["entropy"]
+        need(0.0 <= e <= 1.0 + 1e-9, str(e))
+    return "0..1"
+
+
+@case("ml", "extract_features dark and bright fractions are valid and disjoint")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    rng = np.random.default_rng(23)
+    img = rng.integers(0, 256, (24, 24, 3), dtype=np.uint8)
+    f = dict(zip(FEATURE_NAMES, extract_features(img)))
+    need(0.0 <= f["dark_frac"] <= 1.0 and 0.0 <= f["bright_frac"] <= 1.0, "range")
+    need(f["dark_frac"] + f["bright_frac"] <= 1.0 + 1e-9, "overlap")
+    return f"dark {f['dark_frac']:.2f}, bright {f['bright_frac']:.2f}"
+
+
+@case("ml", "extract_features saturation mean and std are bounded")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    rng = np.random.default_rng(24)
+    img = rng.integers(0, 256, (20, 20, 3), dtype=np.uint8)
+    f = dict(zip(FEATURE_NAMES, extract_features(img)))
+    need(0.0 <= f["sat_mean"] <= 1.0 + 1e-9 and f["sat_std"] >= 0.0, str(f))
+    return f"mean {f['sat_mean']:.2f}"
+
+
+@case("ml", "extract_features contrast stays between zero and one")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    rng = np.random.default_rng(25)
+    for img in (np.zeros((10, 10, 3), np.uint8), _gradient(),
+                rng.integers(0, 256, (20, 20, 3), dtype=np.uint8)):
+        c = dict(zip(FEATURE_NAMES, extract_features(img)))["contrast"]
+        need(0.0 <= c <= 1.0 + 1e-9, str(c))
+    return "0..1"
+
+
+@case("ml", "extract_features warmth equals mean red minus blue")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    img = _color()
+    got = dict(zip(FEATURE_NAMES, extract_features(img)))["warmth"]
+    a = img.astype(np.float64) / 255.0
+    expect = float((a[:, :, 0] - a[:, :, 2]).mean())
+    need(_close(got, expect, 1e-9), f"{got} vs {expect}")
+    return f"{got:.3f}"
+
+
+@case("ml", "extract_features zeros image has zero edges and sharpness")
+def _(d):
+    from anime_mind.learned import extract_features, FEATURE_NAMES
+    f = dict(zip(FEATURE_NAMES, extract_features(np.zeros((16, 16, 3), np.uint8))))
+    need(_close(f["edge_density"], 0.0) and _close(f["sharpness"], 0.0), str(f))
+    need(_close(f["lum_mean"], 0.0), "lum_mean")
+    return "zeros"
+
+
+@case("ml", "darken at severity 1 leaves a near-black image")
+def _(d):
+    from anime_mind.learned import degrade_image, extract_features, FEATURE_NAMES
+    idx = FEATURE_NAMES.index("lum_mean")
+    img = _gradient()
+    before = extract_features(img)[idx]
+    after = extract_features(degrade_image(img, "darken", 1.0))[idx]
+    need(after < before * 0.2 and after >= 0.0, f"{before} -> {after}")
+    return f"{before:.2f} -> {after:.2f}"
+
+
+@case("ml", "fade at severity 1 turns a black image white")
+def _(d):
+    from anime_mind.learned import degrade_image
+    out = degrade_image(np.zeros((8, 8, 3), np.uint8), "fade", 1.0)
+    need(np.all(out == 255), str(out.min()))
+    return "all 255"
+
+
+@case("ml", "brighten raises lum_mean monotonically with severity")
+def _(d):
+    from anime_mind.learned import degrade_image, extract_features, FEATURE_NAMES
+    idx = FEATURE_NAMES.index("lum_mean")
+    img = _gradient()
+    lo = extract_features(degrade_image(img, "brighten", 0.2))[idx]
+    hi = extract_features(degrade_image(img, "brighten", 0.6))[idx]
+    need(hi > lo, f"{lo} -> {hi}")
+    return f"{lo:.2f} -> {hi:.2f}"
+
+
+@case("ml", "noise at severity 1 keeps shape dtype and uint8 range")
+def _(d):
+    from anime_mind.learned import degrade_image
+    img = _gradient(24, 36)
+    out = degrade_image(img, "noise", 1.0, np.random.default_rng(3))
+    need(out.shape == img.shape and out.dtype == np.uint8, "shape/dtype")
+    need(not np.array_equal(out, img), "no change")
+    need(int(out.min()) >= 0 and int(out.max()) <= 255, "range")
+    return f"range {int(out.min())}..{int(out.max())}"
+
+
+@case("ml", "downscale on odd dimensions preserves the original shape")
+def _(d):
+    from anime_mind.learned import degrade_image
+    img = _gradient(33, 47)
+    out = degrade_image(img, "downscale", 0.7)
+    need(out.shape == (33, 47, 3) and out.dtype == np.uint8, str(out.shape))
+    return str(out.shape)
+
+
+@case("ml", "half saturation lowers saturation without greying the image")
+def _(d):
+    from anime_mind.learned import degrade_image, extract_features, FEATURE_NAMES
+    idx = FEATURE_NAMES.index("sat_mean")
+    img = _color()
+    before = extract_features(img)[idx]
+    after = extract_features(degrade_image(img, "saturation", 0.5))[idx]
+    need(before > 0.2 and after < before and after > 0.05, f"{before} -> {after}")
+    return f"{before:.2f} -> {after:.2f}"
+
+
+@case("ml", "synthetic_dataset labels equal one minus severity")
+def _(d):
+    from anime_mind.learned import synthetic_dataset
+    X, yq, yl, meta = synthetic_dataset([_gradient()], samples_per_image=10, seed=4)
+    for q, m in zip(yq, meta):
+        need(_close(q, 1.0 - m["severity"], 1e-6), f"{q} vs {m}")
+    return "10 labels match"
+
+
+@case("ml", "synthetic_dataset metadata kinds and severities are valid")
+def _(d):
+    from anime_mind.learned import synthetic_dataset, COMPOSITE_OPS
+    X, yq, yl, meta = synthetic_dataset([_gradient()], samples_per_image=12, seed=6)
+    allowed = set(COMPOSITE_OPS) | {"none", "composite"}
+    for m in meta:
+        need(m["kind"] in allowed, str(m))
+        need(0.0 <= m["severity"] <= 0.95, str(m))
+    need(meta[0]["severity"] == 0.0 and meta[0]["kind"] == "none", str(meta[0]))
+    return f"{len(meta)} valid"
+
+
+@case("ml", "CriticModel predict_features rejects the wrong feature width")
+def _(d):
+    from anime_mind.learned import CriticModel
+    m = _train_small()
+    try:
+        m.predict_features(np.zeros((1, 5))); need(False, "accepted width 5")
+    except ValueError:
+        pass
+    try:
+        m.predict_features(np.zeros((1, 13))); need(False, "accepted width 13")
+    except ValueError:
+        pass
+    return "ValueError"
+
+
+@case("ml", "CriticModel save twice writes identical bytes")
+def _(d):
+    m = _train_small()
+    path = os.path.join(d, "critic.json")
+    m.save(path)
+    with open(path, "rb") as f:
+        first = f.read()
+    m.save(path)
+    with open(path, "rb") as f:
+        second = f.read()
+    need(first == second and len(first) > 100, "bytes differ")
+    return f"{len(first)} bytes"
+
+
+@case("ml", "CriticModel feature_importance matches report ridge_importance")
+def _(d):
+    m = _train_small()
+    need(m.feature_importance() == m.report()["ridge_importance"], "differs")
+    return "equal"
+
+
+@case("ml", "critic.py report on a corrupt model exits non-zero")
+def _(d):
+    bad = os.path.join(d, "bad.json")
+    with open(bad, "w", encoding="utf-8") as f:
+        f.write("{not valid json")
+    r = _run_cli("report", "--model", bad)
+    need(r.returncode != 0, "returned 0")
+    return f"rc {r.returncode}"
+
+
+@case("ml", "critic.py score --features returns twelve finite values")
+def _(d):
+    _write_pngs(d)
+    out = os.path.join(d, "model.json")
+    need(_run_cli("train", "--images", d, "--out", out, "--samples", "6").returncode == 0, "train failed")
+    r = _run_cli("score", "--model", out, "--image", os.path.join(d, "img2.png"), "--features")
+    need(r.returncode == 0, r.stderr)
+    res = json.loads(r.stdout)
+    vals = list(res["features"].values())
+    need(len(vals) == 12 and all(np.isfinite(v) for v in vals), str(vals))
+    return "12 finite"
+
+
 # ---------------------------------------------------------------- real-model
 def _real_keys():
     missing = [p for p in REAL_KEYS if not os.path.exists(p)]

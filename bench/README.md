@@ -1,6 +1,6 @@
-# bench — standalone 289-script development test bench
+# bench — standalone 309-script development test bench
 
-`bench/` holds **289 standalone test scripts** generated from the ANIME-MIND
+`bench/` holds **309 standalone test scripts** generated from the ANIME-MIND
 development matrix (`engine/tools/testcases.py`) plus a round runner that
 executes each script as its own Python process and stores every result under
 `bench/runs/`.
@@ -10,12 +10,12 @@ repository here (code, scripts and complete round results together). No
 training code exists to move — training is still blocked by Smart App Control
 — so this folder is the project's standing test bench.
 
-Why 289: the matrix has 289 named cases — **256 synthetic** (no model files, no
-GPU needed, including 107 learned-critic cases) and **33 real-model integration**
+Why 309: the matrix has 309 named cases — **276 synthetic** (no model files, no
+GPU needed, including 127 learned-critic cases) and **33 real-model integration**
 cases (ONNX Runtime DirectML stack in `E:\am\models` + generated keys in
 `E:\am\work`, including 6 real critic cases). One script per case, which is
 above the requested 150+. The first 176 scripts predate the ML critic; scripts
-177–289 are the `ml` group (first 93 registered, then 20 extra cases).
+177–309 are the `ml` group (93, then +20, then +20 cases).
 
 ## Layout
 
@@ -25,7 +25,7 @@ bench\
 ├── manifest.json           ordered list of scripts: index, file, group, name, real
 ├── make_scripts.py         regenerates scripts/ + manifest.json from testcases.py
 ├── harness.py              runs one named case in a scratch dir, prints result, writes result JSON
-├── scripts\                289 standalone scripts (synthetic _s_, real _r_)
+├── scripts\                309 standalone scripts (synthetic _s_, real _r_)
 ├── run_round.py            round runner: locking, stale-round recovery, parallel synthetic, sequential real
 ├── runs\round_0001\        complete rounds: results\*.json (176), round.json, summary.json, round.log
 ├── runs\_incomplete\       quarantined partial rounds (moved here automatically, never counted)
@@ -59,7 +59,7 @@ result; `KEEP_SCRATCH=1` keeps the scratch artifacts.
 ## Running rounds
 
 ```bat
-:: one full round: 256 synthetic (4 workers) then 33 real (sequential), ~5-7 min
+:: one full round: 276 synthetic (4 workers) then 33 real (sequential), ~5-7 min
 E:\am\.venv\Scripts\python.exe bench\run_round.py
 
 :: several rounds back to back
@@ -119,6 +119,7 @@ dir, confirming both are cleaned/quarantined on startup.
 | 0012 (after move) | 176 | 176 | 0 | 173.1 s |
 | 0013 (269-script, first ML matrix) | 269 | 269 | 0 | 386.5 s |
 | 0014 (289-script, +20 ML cases) | 289 | 289 | 0 | 415.0 s |
+| 0015 (309-script, +20 more ML cases) | 309 | 309 | 0 | 402.4 s |
 
 Every historical round 0001–0012: **176 passed, 0 skipped, 0 failed** on the
 176-script matrix. After the first ML critic wave, `make_scripts.py` regenerated
@@ -128,7 +129,11 @@ round 0013 ran that matrix: **269 passed / 0 skipped / 0 failed** in 386.5 s
 matrix to **289 scripts** (256 synthetic + 33 real; 113 `ml` cases: 107
 synthetic + 6 real) and `scripts\` + `manifest.json` were regenerated again;
 round 0014 ran that matrix: **289 passed / 0 skipped / 0 failed** in 415.0 s.
-Round 0013 remains the stored 269-script result. Slowest scripts are the real shot-build/QC cases
+Twenty further ML cases then took the matrix to **309 scripts** (276 synthetic
++ 33 real; 133 `ml`: 127 synthetic + 6 real) and `scripts\` + `manifest.json`
+were regenerated; round 0015 ran that matrix: **309 passed / 0 skipped / 0
+failed** in 402.4 s. Rounds 0013/0014 remain the stored 269/289-script
+results. Slowest scripts are the real shot-build/QC cases
 (10–18 s each), because each script reloads its ONNX sessions — deliberate
 process isolation, not the speed of the in-process matrix (`testcases.py
 --real` runs the same cases with cached sessions).

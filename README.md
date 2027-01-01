@@ -33,7 +33,7 @@ E:\am\.venv\Scripts\python.exe engine\run_all.py
 Useful variants:
 
 ```bat
-E:\am\.venv\Scripts\python.exe engine\run_all.py --tests        :: selftest 60 checks + 289 cases --real, then render
+E:\am\.venv\Scripts\python.exe engine\run_all.py --tests        :: selftest 60 checks + 309 cases --real, then render
 E:\am\.venv\Scripts\python.exe engine\run_all.py --force-keys   :: regenerate the 4 keys first (~4.5 min)
 E:\am\.venv\Scripts\python.exe engine\run_all.py --no-encode    :: build shots + QC only
 E:\am\.venv\Scripts\python.exe engine\run_all.py --no-upscale --no-matte
@@ -91,7 +91,7 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
 | Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
 | Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none fine-tuned; plus a small **learned quality critic** (pure NumPy ridge + logistic regression) trained on synthetic degradations |
-| Tests | **289 named cases, all passing** — `engine/tools/testcases.py` (256 synthetic incl. 107 ML critic cases, 33 real-model with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` |
+| Tests | **309 named cases, all passing** — `engine/tools/testcases.py` (276 synthetic incl. 127 ML critic cases, 33 real-model with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
 The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, split into semantic plates (character as one matte-defined plate over a row-filled backplate), measured by the `--qc` shot gate, cut into a 19.5-second scene with dips, at $0, with no PyTorch and no cloud. Build is 2.3–3.0 s per shot on a fresh run (5.8–7.7 s when the machine was throttled) and compositing 0.1–0.6 s per frame depending on load. Nothing here claims a film has been made.
@@ -99,7 +99,7 @@ The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md
 ## Test workflow
 
 ```bat
-:: fast gate: 256 synthetic cases, no model files, no GPU needed (~30 s)
+:: fast gate: 276 synthetic cases, no model files, no GPU needed (~38 s)
 E:\am\.venv\Scripts\python.exe engine\tools\testcases.py
 
 :: full gate: synthetic + 33 real-model integration cases on E:\am (~2-3 min)
@@ -115,7 +115,7 @@ on any failure; cases needing models that are not installed are reported as
 `skip`, not `fail`. Groups: `image_ops` 9, `camera` 11, `parallax` 20,
 `atmosphere` 20, `layers` 10, `tokenizer` 1, `ddim` 3, `semantic` 17,
 `plates` 14, `identity` 5, `qc` 8, `scene` 14, `render` 10, `cli` 7,
-`ml` 107 synthetic, `real-assets` 7, `real-models` 10, `real-pipeline` 10,
+`ml` 127 synthetic, `real-assets` 7, `real-models` 10, `real-pipeline` 10,
 `ml` 6 real. The full matrix, the
 bugs it caught and the per-document verification map are in
 `engine/README.md`, `project/25_BUILD_LOG.md` §16, and the end of every
@@ -123,12 +123,12 @@ bugs it caught and the per-document verification map are in
 
 ### Standing test bench (`bench/`)
 
-[`bench/`](bench/README.md) holds one standalone script per case (289 files
+[`bench/`](bench/README.md) holds one standalone script per case (309 files
 in `bench/scripts/`) and a round runner that executes each script in its own
 process and stores the results under `bench/runs/`:
 
 ```bat
-:: one full round: 256 synthetic (4 workers) then 33 real (sequential)
+:: one full round: 276 synthetic (4 workers) then 33 real (sequential)
 E:\am\.venv\Scripts\python.exe bench\run_round.py
 
 :: several rounds, or loop until bench\STOP exists
