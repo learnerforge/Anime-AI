@@ -158,8 +158,8 @@ The budget is not the reason this project might fail. The time is.
 **Working state.** Actual cash spend on the working system: **$0**. All
 software is free and local (Python, NumPy, OpenCV, ONNX Runtime DirectML,
 FFmpeg); models are free downloads; no subscription, cloud GPU or API is
-used. Disk: six ONNX models ~1.60 GB under `E:\am\models` (the eight required
-graphs are 475.1 MB; the rest is the unused VAE encoder and model extras),
+used. Disk: six ONNX model families ~1.60 GB under `E:\am\models` (the 8 required
+ONNX graphs are 475.1 MB; the rest is the unused VAE encoder and model extras),
 plus `E:\am\.venv` and the generated work products under `E:\am\work`.
 Measured machine time: 43–62 s per 768×448 key, 2.3–3.0 s per fresh shot
 build, 84.8 s to render the 19.5 s / 468-frame 720p scene (0.181 s/frame),

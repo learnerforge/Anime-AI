@@ -155,8 +155,9 @@ cases), read the four keys in `E:\am\work\gen`, and build real shots. Any
 missing model or key raises `Skip`, so a clean clone reports them as skipped
 rather than failed. They verify:
 
-- **`real-assets`** — the 8 required ONNX graphs are present (~475 MB
-  required; ~1.6 GB on disk with the extra VAE encoder), DirectML is
+- **`real-assets`** — the 8 required ONNX graphs are present (the 7
+  pipeline-checked model files plus RIFE; ~475 MB required, ~1.6 GB on disk
+  with the extra VAE encoder), DirectML is
   available, the four keys and `keys.json` match, `keys_example.json` resolves
   to the recorded prompts/seeds, `scene_example.json` still describes the
   19.5 s / 4-shot scene, the random case (seed 39861) is intact, and the CLIP

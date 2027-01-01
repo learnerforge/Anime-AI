@@ -90,7 +90,7 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Documentation | complete (25 docs) |
 | Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
 | Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
-| Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none fine-tuned; plus a small **learned quality critic** (pure NumPy ridge + logistic regression) trained on synthetic degradations |
+| Models | 6 pre-trained ONNX model families on disk (5 in the active pipeline, RIFE unused); none fine-tuned; plus a small **learned quality critic** (pure NumPy ridge + logistic regression) trained on synthetic degradations |
 | Tests | **309 named cases, all passing** — `engine/tools/testcases.py` (276 synthetic incl. 127 ML critic cases, 33 real-model with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 

@@ -267,7 +267,7 @@ If all four pass, the environment is sound.
   `['DmlExecutionProvider', 'CPUExecutionProvider']`.
 - **No PyTorch**, no `diffusers`, no `transformers` — custom `clip_bpe.py` and
   `sd15.py` run the raw ONNX graphs instead.
-- `E:\am\models` — six models, 1.60 GB total (depth 47.3 MB, Anything V5 int8
+- `E:\am\models` — six model families, 1.60 GB total (depth 47.3 MB, Anything V5 int8
   text/UNet/VAE, ISNet 167.9 MB, SegFormer 7.6 MB, Real-ESRGAN 17.5 MB, RIFE
   21.6 MB; the VAE encoder adds another 137 MB and is unused).
 - `E:\am\work` — `gen/` (four keys + `keys.json`), `random/` (random case),

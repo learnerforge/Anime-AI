@@ -201,7 +201,7 @@ If any of those is missing, the schedule is lying and you should trust the artef
 
 | Phase | State today | Evidence |
 |---|---|---|
-| **P0 Environment** | **Done.** `E:\am` layout, Python 3.11.9 venv, pinned requirements, six ONNX models (1.60 GB), DirectML provider, selftest, 176-case matrix | `real-assets` 7 cases; `cli` |
+| **P0 Environment** | **Done.** `E:\am` layout, Python 3.11.9 venv, pinned requirements, six ONNX model families (1.60 GB), DirectML provider, selftest, 176-case matrix | `real-assets` 7 cases; `cli` |
 | **P1 Data engine** | **Not started.** No ingest code exists | none |
 | **P2 Corpus / emotion validation** | **Not started.** No corpus, no annotations | none |
 | **P3 Synthetic renderer + TOON-DEPTH** | **Partial.** 2.5D renderer, camera, atmosphere, semantic plates work with borrowed Depth Anything V2 Small; the custom TOON-DEPTH is not trained | `camera`, `parallax`, `atmosphere`, `semantic`, `plates`, `real-models` depth |

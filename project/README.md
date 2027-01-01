@@ -13,7 +13,7 @@ Documentation set v0.1 — written 2026-12-10 against the machine it has to run 
 | Documentation | Complete (this folder); every document ends with its verification map against the running code |
 | Code | Working runtime in `engine/` — keyframe → upscale → depth → matte → semantic plates → 2.5D parallax/fog → edited scene → MP4 |
 | Data | 4 deterministically generated keys (`engine/examples/keys_example.json`) + 1 random-prompt case, in `E:\am\work`; no training corpus ingested yet |
-| Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none fine-tuned; a small learned quality critic (NumPy ridge + logistic regression) is trained locally on synthetic degradations |
+| Models | 6 pre-trained ONNX model families on disk (5 in the active pipeline, RIFE unused); none fine-tuned; a small learned quality critic (NumPy ridge + logistic regression) is trained locally on synthetic degradations |
 | Tests | **309 named cases, all passing** (`engine/tools/testcases.py`: 276 synthetic incl. 127 learned-critic cases + 33 real-model) plus the 60-check `engine/tools/selftest.py` gate |
 | Hardware | RTX 3050 Laptop, 6 GB VRAM, 20 threads, 316 GB free on E: |
 
@@ -129,7 +129,7 @@ Every VRAM figure, batch size and wall-clock estimate in this documentation is c
 
 The working code in `engine/` is checked by one named-case matrix,
 `engine/tools/testcases.py`, against the installed stack in `E:\am` (Python
-3.11.9 venv, ONNX Runtime 1.24.4 DirectML, no PyTorch, 6 ONNX models in
+3.11.9 venv, ONNX Runtime 1.24.4 DirectML, no PyTorch, 6 ONNX model families in
 `E:\am\models`, 4 generated keys in `E:\am\work\gen`). Measured 2027-01-01 (after the learned critic was added):
 
 | Command | Scope | Result |
@@ -172,9 +172,9 @@ the release gate on this machine.
 | `19_RISKS.md` | several technical risks now measured (tile seams, matte leak, un-premultiply, rest identity, exposed fill); RAM, licences, identity, training still open | `real-pipeline`, `qc`, `plates` |
 | `20_LEGAL_ETHICS.md` | licence notes per installed model; no training data; tests check presence, not licence compliance | `real-assets` |
 | `21_TOOLING.md` | exact env and pins: Python 3.11.9, numpy 2.4.6, opencv-headless 5.1.0.95, onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0 | `cli`, `real-assets` |
-| `22_BUDGET.md` | $0 spent; 6 models ~1.6 GB on E:; 276 synthetic cases in ~38 s, 309 with real | all |
+| `22_BUDGET.md` | $0 spent; 6 model families ~1.6 GB on E:; 276 synthetic cases in ~38 s, 309 with real | all |
 | `23_GLOSSARY.md` | terms for the implemented pipeline (nearness, plate order, backplate, matte, QC metrics, test matrix) | — |
-| `24_BIBLIOGRAPHY.md` | model cards/sources for the 6 installed ONNX models; SegFormer licence still to confirm | `real-assets`, `real-models` |
+| `24_BIBLIOGRAPHY.md` | model cards/sources for the 6 installed ONNX model families; SegFormer licence still to confirm | `real-assets`, `real-models` |
 | `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed; §17: standing bench moved to `bench/`, recovery and re-runs; §19: learned quality critic (ML); §20: 20 extra ML cases and 289-case matrix; §21: 40 ML cases and 309-case matrix | all |
 | `bench/README.md` | standalone 309-script bench in the repo: per-script runner, round runner, stored historical round results (rounds 1, 3–12) | `bench/run_round.py` |
 
