@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a focused improvement to the pipeline or its tools
+title: "[Feature] "
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and proposed change
+      description: Explain who needs this, what should change and what is out of scope.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance checks
+      description: List the observable checks that define done.
+      placeholder: |
+        - [ ] Synthetic test added
+        - [ ] Documentation updated
+    validations:
+      required: true

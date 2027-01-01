@@ -1,0 +1,21 @@
+name: Data or model issue
+description: Report a provenance, licence, benchmark or model-stack problem
+title: "[Data/Model] "
+labels: [data, models]
+body:
+  - type: markdown
+    attributes:
+      value: Do not upload private files, unlicensed datasets or model weights. Link to public sources instead.
+  - type: textarea
+    id: source
+    attributes:
+      label: Source and provenance
+      description: Identify the public URL, licence and the exact file or model involved.
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact and expected correction
+    validations:
+      required: true
