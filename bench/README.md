@@ -126,3 +126,48 @@ The schedule used on 2026-12-26 (an OpenCode automation every 10 minutes,
 hours / 16 runs and is finished; the round 11/12 runs on 2027-01-01 were
 manual. Recreate the automation if a standing schedule is wanted again;
 manual rounds work at any time with the command above.
+
+## Add a named case
+
+Add the function to a module already imported by
+[`testcases.py`](../engine/tools/testcases.py). Use `cases_core.py` for low-level
+synthetic checks, `cases_stack.py` for pipeline checks with synthetic inputs,
+and `cases_real.py` for integration checks that use installed assets or models.
+
+For example, in `cases_core.py`, which already imports NumPy and the test helpers:
+
+```python
+@case("image_ops", "fit cover preserves a square target")
+def check_square_cover(d):
+    from anime_mind.image_ops import fit
+
+    source = np.zeros((24, 48, 3), dtype=np.uint8)
+    result = fit(source, (16, 16), "cover")
+    need(result.shape == (16, 16, 3), f"unexpected shape: {result.shape}")
+    return str(result.shape)
+```
+
+The decorator registers the function at import time. Reuse the relevant group
+and give the case a distinct name within it. The harness uses these names to
+find the check. The runner passes a scratch directory path as `d`. Write any
+temporary files there. Return a short observation for the report and use
+`need` to fail the case when the result is wrong.
+
+Keep synthetic cases deterministic and independent of model files and GPUs.
+For a real case, use a group such as `real-assets` and pass `real=True` to
+`@case`. Raise `Skip` with a reason if an optional input is missing. A wrong
+result with available inputs should still fail.
+
+From the repository root, list the cases, run the affected group, and regenerate
+the standalone scripts and manifest:
+
+```sh
+python engine/tools/testcases.py --list
+python engine/tools/testcases.py --group image_ops --verbose
+python bench/make_scripts.py
+```
+
+The group filter matches substrings without regard to case. For an integration
+group use `--real-only --group real-assets` on a configured machine. Review
+the generated changes in `bench/scripts/` and `bench/manifest.json` before
+committing. The manifest records local absolute paths.
