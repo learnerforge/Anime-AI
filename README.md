@@ -30,6 +30,41 @@ matte → SegFormer semantic plates → parallax → atmosphere), the QC gate
 E:\am\.venv\Scripts\python.exe engine\run_all.py
 ```
 
+### Running from PowerShell
+
+Start in the repository root. Set `$python` to the interpreter in your configured
+environment. PowerShell needs the call operator (`&`) to run an executable
+whose path is quoted or stored in a variable.
+
+```powershell
+$python = 'E:\am\.venv\Scripts\python.exe'
+& $python .\engine\run_all.py
+```
+
+Pass each option separately. These examples are independent, so choose the one
+you need. The full pipeline and real tests require the configured model files.
+
+```powershell
+# List cases or run just one synthetic group
+& $python .\engine\tools\testcases.py --list
+& $python .\engine\tools\testcases.py --group image_ops --verbose
+
+# Include real cases and save a report in a folder with spaces
+& $python .\engine\tools\testcases.py --real --json '.\test reports\report.json'
+
+# Run the gates before rendering, or skip the final encode
+& $python .\engine\run_all.py --tests
+& $python .\engine\run_all.py --no-encode
+
+# Run one bench round
+& $python .\bench\run_round.py --rounds 1
+```
+
+In cmd.exe, quote paths containing spaces with double quotes and omit `&`.
+For example, `"C:\My Tools\venv\Scripts\python.exe" engine\tools\testcases.py --list`.
+PowerShell uses `#` for comments. Leave the trailing `::` notes out when
+copying the cmd.exe examples below.
+
 Useful variants:
 
 ```bat
