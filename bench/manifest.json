@@ -1,0 +1,1417 @@
+{
+  "generated_from": "E:\\GitHub Projects\\Anime-AI\\engine\\tools\\testcases.py",
+  "repo": "E:\\GitHub Projects\\Anime-AI",
+  "total": 176,
+  "synthetic": 149,
+  "real": 27,
+  "scripts": [
+    {
+      "index": 1,
+      "file": "scripts/001_s_image_ops_fit_cover_returns_exact_size.py",
+      "group": "image_ops",
+      "name": "fit cover returns exact size",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 2,
+      "file": "scripts/002_s_image_ops_fit_cover_keeps_pixel_density_for_portrait_source.py",
+      "group": "image_ops",
+      "name": "fit cover keeps pixel density for portrait source",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 3,
+      "file": "scripts/003_s_image_ops_fit_stretch_returns_exact_size_and_keeps_uniform_colour.py",
+      "group": "image_ops",
+      "name": "fit stretch returns exact size and keeps uniform colour",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 4,
+      "file": "scripts/004_s_image_ops_fit_cover_preserves_a_constant_colour.py",
+      "group": "image_ops",
+      "name": "fit cover preserves a constant colour",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 5,
+      "file": "scripts/005_s_image_ops_fit_cover_centre_crops_a_landscape_source.py",
+      "group": "image_ops",
+      "name": "fit cover centre-crops a landscape source",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 6,
+      "file": "scripts/006_s_image_ops_parse_size_accepts_spaced_and_uppercase_forms.py",
+      "group": "image_ops",
+      "name": "parse_size accepts spaced and uppercase forms",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 7,
+      "file": "scripts/007_s_image_ops_parse_size_rejects_malformed_sizes_with_systemexit.py",
+      "group": "image_ops",
+      "name": "parse_size rejects malformed sizes with SystemExit",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 8,
+      "file": "scripts/008_s_image_ops_load_bgr_raises_systemexit_for_a_missing_file.py",
+      "group": "image_ops",
+      "name": "load_bgr raises SystemExit for a missing file",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 9,
+      "file": "scripts/009_s_image_ops_load_bgr_round_trips_bgr_pixel_values.py",
+      "group": "image_ops",
+      "name": "load_bgr round-trips BGR pixel values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 10,
+      "file": "scripts/010_s_camera_presets_lists_exactly_the_seven_supported_paths.py",
+      "group": "camera",
+      "name": "PRESETS lists exactly the seven supported paths",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 11,
+      "file": "scripts/011_s_camera_every_preset_starts_at_exact_zero.py",
+      "group": "camera",
+      "name": "every preset starts at exact zero",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 12,
+      "file": "scripts/012_s_camera_every_preset_ends_at_t_1_with_finite_values.py",
+      "group": "camera",
+      "name": "every preset ends at t=1 with finite values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 13,
+      "file": "scripts/013_s_camera_amp_scales_pan_and_zoom_linearly.py",
+      "group": "camera",
+      "name": "amp scales pan and zoom linearly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 14,
+      "file": "scripts/014_s_camera_amp_0_collapses_every_preset_to_rest.py",
+      "group": "camera",
+      "name": "amp=0 collapses every preset to rest",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 15,
+      "file": "scripts/015_s_camera_pan_scales_linearly_with_render_width.py",
+      "group": "camera",
+      "name": "pan scales linearly with render width",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 16,
+      "file": "scripts/016_s_camera_unknown_camera_name_raises_valueerror.py",
+      "group": "camera",
+      "name": "unknown camera name raises ValueError",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 17,
+      "file": "scripts/017_s_camera_still_preset_holds_pan_at_zero_and_only_breathes_zoom.py",
+      "group": "camera",
+      "name": "still preset holds pan at zero and only breathes zoom",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 18,
+      "file": "scripts/018_s_camera_pan_left_is_the_mirror_of_pan_right.py",
+      "group": "camera",
+      "name": "pan_left is the mirror of pan_right",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 19,
+      "file": "scripts/019_s_camera_tilt_ends_with_negative_pan_y_crane_up.py",
+      "group": "camera",
+      "name": "tilt ends with negative pan_y (crane up)",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 20,
+      "file": "scripts/020_s_camera_preset_key_times_are_strictly_ascending_inside_0_1.py",
+      "group": "camera",
+      "name": "preset key times are strictly ascending inside 0..1",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 21,
+      "file": "scripts/021_s_parallax_sample_path_of_empty_keys_is_a_zero_key_at_t.py",
+      "group": "parallax",
+      "name": "sample_path of empty keys is a zero key at t",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 22,
+      "file": "scripts/022_s_parallax_sample_path_clamps_outside_the_key_range.py",
+      "group": "parallax",
+      "name": "sample_path clamps outside the key range",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 23,
+      "file": "scripts/023_s_parallax_sample_path_uses_smoothstep_between_keys.py",
+      "group": "parallax",
+      "name": "sample_path uses smoothstep between keys",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 24,
+      "file": "scripts/024_s_parallax_sample_path_sorts_unsorted_keys.py",
+      "group": "parallax",
+      "name": "sample_path sorts unsorted keys",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 25,
+      "file": "scripts/025_s_parallax_sample_path_hits_interior_keys_exactly_and_interpolates_roll.py",
+      "group": "parallax",
+      "name": "sample_path hits interior keys exactly and interpolates roll",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 26,
+      "file": "scripts/026_s_parallax_required_margin_returns_4_for_no_keys.py",
+      "group": "parallax",
+      "name": "required_margin returns 4 for no keys",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 27,
+      "file": "scripts/027_s_parallax_required_margin_baseline_for_zero_camera_is_8px.py",
+      "group": "parallax",
+      "name": "required_margin baseline for zero camera is 8px",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 28,
+      "file": "scripts/028_s_parallax_required_margin_covers_pan_x_pan_y.py",
+      "group": "parallax",
+      "name": "required_margin covers pan_x + pan_y",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 29,
+      "file": "scripts/029_s_parallax_required_margin_adds_half_the_zoom_span.py",
+      "group": "parallax",
+      "name": "required_margin adds half the zoom span",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 30,
+      "file": "scripts/030_s_parallax_required_margin_adds_the_roll_sweep.py",
+      "group": "parallax",
+      "name": "required_margin adds the roll sweep",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 31,
+      "file": "scripts/031_s_parallax_platerenderer_sorts_plates_by_order.py",
+      "group": "parallax",
+      "name": "PlateRenderer sorts plates by order",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 32,
+      "file": "scripts/032_s_parallax_plate_motion_weight_is_nearness_gamma.py",
+      "group": "parallax",
+      "name": "plate motion weight is nearness**gamma",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 33,
+      "file": "scripts/033_s_parallax_matrix_is_exact_identity_at_zero_camera.py",
+      "group": "parallax",
+      "name": "matrix is exact identity at zero camera",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 34,
+      "file": "scripts/034_s_parallax_matrix_zoom_scales_around_the_canvas_centre.py",
+      "group": "parallax",
+      "name": "matrix zoom scales around the canvas centre",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 35,
+      "file": "scripts/035_s_parallax_matrix_translation_is_scaled_by_nearness_and_pan.py",
+      "group": "parallax",
+      "name": "matrix translation is scaled by nearness and pan",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 36,
+      "file": "scripts/036_s_parallax_matrix_roll_rotates_by_the_requested_degrees.py",
+      "group": "parallax",
+      "name": "matrix roll rotates by the requested degrees",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 37,
+      "file": "scripts/037_s_parallax_warp_at_zero_camera_reproduces_plate_rgb_and_alpha.py",
+      "group": "parallax",
+      "name": "warp at zero camera reproduces plate RGB and alpha",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 38,
+      "file": "scripts/038_s_parallax_warp_onto_canvas_matches_the_alpha_warp.py",
+      "group": "parallax",
+      "name": "warp_onto_canvas matches the alpha warp",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 39,
+      "file": "scripts/039_s_parallax_a_nearness_0_plate_ignores_pan_and_zoom_roll_is_global.py",
+      "group": "parallax",
+      "name": "a nearness=0 plate ignores pan and zoom (roll is global)",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 40,
+      "file": "scripts/040_s_parallax_disocclusion_fraction_counts_only_opaque_empty_pixels.py",
+      "group": "parallax",
+      "name": "disocclusion_fraction counts only opaque -> empty pixels",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 41,
+      "file": "scripts/041_s_atmosphere_fog_transmission_follows_beer_lambert_and_clamps_z.py",
+      "group": "atmosphere",
+      "name": "fog_transmission follows Beer-Lambert and clamps z",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 42,
+      "file": "scripts/042_s_atmosphere_apply_fog_beta_0_is_a_no_op_identity.py",
+      "group": "atmosphere",
+      "name": "apply_fog beta=0 is a no-op identity",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 43,
+      "file": "scripts/043_s_atmosphere_apply_fog_at_large_beta_converges_on_the_fog_colour.py",
+      "group": "atmosphere",
+      "name": "apply_fog at large beta converges on the fog colour",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 44,
+      "file": "scripts/044_s_atmosphere_fog_inplace_blends_per_plate_with_exp_beta_d.py",
+      "group": "atmosphere",
+      "name": "fog_inplace blends per plate with exp(-beta*d)",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 45,
+      "file": "scripts/045_s_atmosphere_fog_inplace_beta_0_leaves_pixels_untouched.py",
+      "group": "atmosphere",
+      "name": "fog_inplace beta=0 leaves pixels untouched",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 46,
+      "file": "scripts/046_s_atmosphere_fog_field_inplace_matches_the_analytic_per_pixel_result.py",
+      "group": "atmosphere",
+      "name": "fog_field_inplace matches the analytic per-pixel result",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 47,
+      "file": "scripts/047_s_atmosphere_fog_field_inplace_beta_0_is_a_no_op.py",
+      "group": "atmosphere",
+      "name": "fog_field_inplace beta=0 is a no-op",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 48,
+      "file": "scripts/048_s_atmosphere_dust_is_deterministic_for_equal_seed_and_time.py",
+      "group": "atmosphere",
+      "name": "dust is deterministic for equal seed and time",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 49,
+      "file": "scripts/049_s_atmosphere_dust_count_0_is_a_no_op.py",
+      "group": "atmosphere",
+      "name": "dust count=0 is a no-op",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 50,
+      "file": "scripts/050_s_atmosphere_dust_brightness_rises_with_opacity.py",
+      "group": "atmosphere",
+      "name": "dust brightness rises with opacity",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 51,
+      "file": "scripts/051_s_atmosphere_bloom_on_a_dark_frame_is_a_no_op.py",
+      "group": "atmosphere",
+      "name": "bloom on a dark frame is a no-op",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 52,
+      "file": "scripts/052_s_atmosphere_bloom_spreads_a_bright_highlight_into_its_neighbourhood.py",
+      "group": "atmosphere",
+      "name": "bloom spreads a bright highlight into its neighbourhood",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 53,
+      "file": "scripts/053_s_atmosphere_bloom_is_deterministic.py",
+      "group": "atmosphere",
+      "name": "bloom is deterministic",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 54,
+      "file": "scripts/054_s_atmosphere_grade_is_identity_with_neutral_parameters.py",
+      "group": "atmosphere",
+      "name": "grade is identity with neutral parameters",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 55,
+      "file": "scripts/055_s_atmosphere_grade_contrast_pivots_around_mid_grey.py",
+      "group": "atmosphere",
+      "name": "grade contrast pivots around mid-grey",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 56,
+      "file": "scripts/056_s_atmosphere_grade_warmth_shifts_red_up_and_blue_down_in_rgb_order.py",
+      "group": "atmosphere",
+      "name": "grade warmth shifts red up and blue down in RGB order",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 57,
+      "file": "scripts/057_s_atmosphere_grade_vignette_darkens_corners_more_than_the_centre.py",
+      "group": "atmosphere",
+      "name": "grade vignette darkens corners more than the centre",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 58,
+      "file": "scripts/058_s_atmosphere_grade_grain_is_seeded_and_time_indexed.py",
+      "group": "atmosphere",
+      "name": "grade grain is seeded and time-indexed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 59,
+      "file": "scripts/059_s_atmosphere_chroma_edges_px_0_is_a_no_op_and_px_1_touches_only_edges.py",
+      "group": "atmosphere",
+      "name": "chroma_edges px=0 is a no-op and px=1 touches only edges",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 60,
+      "file": "scripts/060_s_atmosphere_non_mutating_wrappers_leave_their_input_untouched.py",
+      "group": "atmosphere",
+      "name": "non-mutating wrappers leave their input untouched",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 61,
+      "file": "scripts/061_s_layers_edges_de_duplicates_piled_up_quantiles.py",
+      "group": "layers",
+      "name": "_edges de-duplicates piled-up quantiles",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 62,
+      "file": "scripts/062_s_layers_split_layers_n_1_gives_one_opaque_backplate.py",
+      "group": "layers",
+      "name": "split_layers n=1 gives one opaque backplate",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 63,
+      "file": "scripts/063_s_layers_split_layers_bands_are_depth_ordered_and_opaque_at_the_back.py",
+      "group": "layers",
+      "name": "split_layers bands are depth-ordered and opaque at the back",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 64,
+      "file": "scripts/064_s_layers_split_layers_constant_depth_collapses_to_one_plane.py",
+      "group": "layers",
+      "name": "split_layers constant depth collapses to one plane",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 65,
+      "file": "scripts/065_s_layers_subject_becomes_one_rigid_nearest_plate.py",
+      "group": "layers",
+      "name": "subject becomes one rigid nearest plate",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 66,
+      "file": "scripts/066_s_layers_a_near_empty_matte_is_ignored.py",
+      "group": "layers",
+      "name": "a near-empty matte is ignored",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 67,
+      "file": "scripts/067_s_layers_a_near_full_matte_is_ignored.py",
+      "group": "layers",
+      "name": "a near-full matte is ignored",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 68,
+      "file": "scripts/068_s_layers_subject_with_too_little_visible_background_falls_back.py",
+      "group": "layers",
+      "name": "subject with too little visible background falls back",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 69,
+      "file": "scripts/069_s_layers_save_layers_writes_readable_rgba_pngs.py",
+      "group": "layers",
+      "name": "save_layers writes readable RGBA PNGs",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 70,
+      "file": "scripts/070_s_layers_soft_mask_feathers_a_boundary_into_intermediate_values.py",
+      "group": "layers",
+      "name": "_soft_mask feathers a boundary into intermediate values",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 71,
+      "file": "scripts/071_s_tokenizer_bytes_to_unicode_is_a_256_entry_bijection_with_gpt_2_space.py",
+      "group": "tokenizer",
+      "name": "bytes_to_unicode is a 256-entry bijection with GPT-2 space",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 72,
+      "file": "scripts/072_s_ddim_final_ddim_step_lands_exactly_on_the_x0_prediction.py",
+      "group": "ddim",
+      "name": "final DDIM step lands exactly on the x0 prediction",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 73,
+      "file": "scripts/073_s_ddim_intermediate_ddim_step_follows_the_a_prev_formula.py",
+      "group": "ddim",
+      "name": "intermediate DDIM step follows the a_prev formula",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 74,
+      "file": "scripts/074_s_ddim_ddim_time_schedule_is_deterministic_and_exact.py",
+      "group": "ddim",
+      "name": "DDIM time schedule is deterministic and exact",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 75,
+      "file": "scripts/075_s_semantic_prior_for_strips_n_suffixes_and_whitespace.py",
+      "group": "semantic",
+      "name": "prior_for strips +N suffixes and whitespace",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 76,
+      "file": "scripts/076_s_semantic_prior_for_falls_back_to_default_prior_for_unknown_classes.py",
+      "group": "semantic",
+      "name": "prior_for falls back to DEFAULT_PRIOR for unknown classes",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 77,
+      "file": "scripts/077_s_semantic_informative_marks_only_pixels_above_1e_6.py",
+      "group": "semantic",
+      "name": "informative marks only pixels above 1e-6",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 78,
+      "file": "scripts/078_s_semantic_far_span_falls_back_when_fewer_than_64_pixels_are_measured.py",
+      "group": "semantic",
+      "name": "far_span falls back when fewer than 64 pixels are measured",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 79,
+      "file": "scripts/079_s_semantic_far_span_takes_the_10th_percentile_and_caps_at_the_ceiling.py",
+      "group": "semantic",
+      "name": "far_span takes the 10th percentile and caps at the ceiling",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 80,
+      "file": "scripts/080_s_semantic_nearness_of_blends_measured_and_prior_by_confidence.py",
+      "group": "semantic",
+      "name": "nearness_of blends measured and prior by confidence",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 81,
+      "file": "scripts/081_s_semantic_regions_on_an_empty_label_map_returns_nothing.py",
+      "group": "semantic",
+      "name": "regions on an empty label map returns nothing",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 82,
+      "file": "scripts/082_s_semantic_a_full_frame_single_label_becomes_one_region.py",
+      "group": "semantic",
+      "name": "a full-frame single label becomes one region",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 83,
+      "file": "scripts/083_s_semantic_disconnected_components_of_one_class_become_1_2_plates.py",
+      "group": "semantic",
+      "name": "disconnected components of one class become +1/+2 plates",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 84,
+      "file": "scripts/084_s_semantic_components_below_min_area_are_dropped_not_emitted.py",
+      "group": "semantic",
+      "name": "components below min_area are dropped, not emitted",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 85,
+      "file": "scripts/085_s_semantic_sky_stays_behind_measured_road_and_subject_stays_nearest.py",
+      "group": "semantic",
+      "name": "sky stays behind measured road and subject stays nearest",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 86,
+      "file": "scripts/086_s_semantic_regions_merge_down_to_max_regions_by_closest_nearness.py",
+      "group": "semantic",
+      "name": "regions merge down to max_regions by closest nearness",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 87,
+      "file": "scripts/087_s_semantic_matte_guard_ring_keeps_the_subject_rim_out_of_background_regions.py",
+      "group": "semantic",
+      "name": "matte guard ring keeps the subject rim out of background regions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 88,
+      "file": "scripts/088_s_semantic_a_matte_below_1_5_coverage_is_ignored_by_regions.py",
+      "group": "semantic",
+      "name": "a matte below 1.5 % coverage is ignored by regions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 89,
+      "file": "scripts/089_s_semantic_a_matte_above_92_coverage_is_ignored_by_regions.py",
+      "group": "semantic",
+      "name": "a matte above 92 % coverage is ignored by regions",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 90,
+      "file": "scripts/090_s_semantic_unmapped_label_ids_keep_their_numeric_name.py",
+      "group": "semantic",
+      "name": "unmapped label ids keep their numeric name",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 91,
+      "file": "scripts/091_s_semantic_regions_are_sorted_by_nearness_and_tile_the_pixel_budget.py",
+      "group": "semantic",
+      "name": "regions are sorted by nearness and tile the pixel budget",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 92,
+      "file": "scripts/092_s_plates_row_interp_interpolates_linearly_across_an_interior_hole.py",
+      "group": "plates",
+      "name": "_row_interp interpolates linearly across an interior hole",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 93,
+      "file": "scripts/093_s_plates_row_interp_fills_a_full_width_hole_from_the_nearest_good_row.py",
+      "group": "plates",
+      "name": "_row_interp fills a full-width hole from the nearest good row",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 94,
+      "file": "scripts/094_s_plates_fill_behind_leaves_a_frame_without_holes_untouched.py",
+      "group": "plates",
+      "name": "fill_behind leaves a frame without holes untouched",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 95,
+      "file": "scripts/095_s_plates_fill_behind_leaves_known_pixels_and_joins_both_seam_edges.py",
+      "group": "plates",
+      "name": "fill_behind leaves known pixels and joins both seam edges",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 96,
+      "file": "scripts/096_s_plates_hole_below_0_5_fills_only_below_the_solid_core_threshold.py",
+      "group": "plates",
+      "name": "hole_below=0.5 fills only below the solid-core threshold",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 97,
+      "file": "scripts/097_s_plates_split_semantic_with_no_regions_returns_one_opaque_plane.py",
+      "group": "plates",
+      "name": "split_semantic with no regions returns one opaque plane",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 98,
+      "file": "scripts/098_s_plates_split_semantic_backplate_is_opaque_static_and_order_0.py",
+      "group": "plates",
+      "name": "split_semantic backplate is opaque, static and order 0",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 99,
+      "file": "scripts/099_s_plates_split_semantic_orders_foreground_plates_by_nearness.py",
+      "group": "plates",
+      "name": "split_semantic orders foreground plates by nearness",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 100,
+      "file": "scripts/100_s_plates_split_semantic_drop_below_filters_slow_regions_keeps_backplate.py",
+      "group": "plates",
+      "name": "split_semantic drop_below filters slow regions, keeps backplate",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 101,
+      "file": "scripts/101_s_plates_split_semantic_subject_plate_uses_the_soft_matte_as_alpha.py",
+      "group": "plates",
+      "name": "split_semantic subject plate uses the soft matte as alpha",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 102,
+      "file": "scripts/102_s_plates_semi_transparent_subject_un_premultiplies_against_the_backplate.py",
+      "group": "plates",
+      "name": "semi-transparent subject un-premultiplies against the backplate",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 103,
+      "file": "scripts/103_s_plates_split_semantic_accepts_uint8_rgb_input.py",
+      "group": "plates",
+      "name": "split_semantic accepts uint8 RGB input",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 104,
+      "file": "scripts/104_s_plates_non_subject_semantic_regions_get_a_feathered_alpha.py",
+      "group": "plates",
+      "name": "non-subject semantic regions get a feathered alpha",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 105,
+      "file": "scripts/105_s_plates_plate_report_rounds_and_preserves_plate_order.py",
+      "group": "plates",
+      "name": "plate_report rounds and preserves plate order",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 106,
+      "file": "scripts/106_s_identity_render_prompt_expands_the_placeholder_and_returns_its_seed.py",
+      "group": "identity",
+      "name": "render_prompt expands the placeholder and returns its seed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 107,
+      "file": "scripts/107_s_identity_environment_prompt_does_not_use_the_character_seed.py",
+      "group": "identity",
+      "name": "environment prompt does not use the character seed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 108,
+      "file": "scripts/108_s_identity_placeholder_without_a_character_description_raises_valueerror.py",
+      "group": "identity",
+      "name": "placeholder without a character description raises ValueError",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 109,
+      "file": "scripts/109_s_identity_character_without_a_seed_yields_seed_none.py",
+      "group": "identity",
+      "name": "character without a seed yields seed None",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 110,
+      "file": "scripts/110_s_identity_prompt_for_resolves_explicit_character_zero_seed.py",
+      "group": "identity",
+      "name": "prompt_for resolves explicit > character > zero seed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 111,
+      "file": "scripts/111_s_qc_identity_error_is_zero_for_equal_frames_and_flags_hot_pixels.py",
+      "group": "qc",
+      "name": "identity_error is zero for equal frames and flags hot pixels",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 112,
+      "file": "scripts/112_s_qc_invented_mask_is_exactly_the_filled_hole_within_quantisation.py",
+      "group": "qc",
+      "name": "invented_mask is exactly the filled hole, within quantisation",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 113,
+      "file": "scripts/113_s_qc_exposed_fill_is_zero_for_a_single_layer_stack.py",
+      "group": "qc",
+      "name": "exposed_fill is zero for a single-layer stack",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 114,
+      "file": "scripts/114_s_qc_exposed_fill_is_zero_at_rest_and_positive_when_the_subject_moves.py",
+      "group": "qc",
+      "name": "exposed_fill is zero at rest and positive when the subject moves",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 115,
+      "file": "scripts/115_s_qc_a_clean_synthetic_shot_passes_measure_shot_and_fills_the_report.py",
+      "group": "qc",
+      "name": "a clean synthetic shot passes measure_shot and fills the report",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 116,
+      "file": "scripts/116_s_qc_a_stricter_threshold_fails_the_gate_and_lists_the_failure.py",
+      "group": "qc",
+      "name": "a stricter threshold fails the gate and lists the failure",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 117,
+      "file": "scripts/117_s_qc_samples_1_reports_zero_flicker_instead_of_nan.py",
+      "group": "qc",
+      "name": "samples=1 reports zero flicker instead of NaN",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 118,
+      "file": "scripts/118_s_qc_thresholds_has_all_five_positive_gates.py",
+      "group": "qc",
+      "name": "THRESHOLDS has all five positive gates",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 119,
+      "file": "scripts/119_s_scene_parse_transition_covers_cut_dissolve_dip_and_bare_numbers.py",
+      "group": "scene",
+      "name": "parse_transition covers cut, dissolve, dip and bare numbers",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 120,
+      "file": "scripts/120_s_scene_parse_transition_rejects_an_unknown_kind.py",
+      "group": "scene",
+      "name": "parse_transition rejects an unknown kind",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 121,
+      "file": "scripts/121_s_scene_layout_with_no_shots_raises_valueerror.py",
+      "group": "scene",
+      "name": "layout with no shots raises ValueError",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 122,
+      "file": "scripts/122_s_scene_cuts_lay_shots_end_to_end_starting_at_zero.py",
+      "group": "scene",
+      "name": "cuts lay shots end to end starting at zero",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 123,
+      "file": "scripts/123_s_scene_a_dip_does_not_overlap_and_fades_half_out_half_in.py",
+      "group": "scene",
+      "name": "a dip does not overlap and fades half out / half in",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 124,
+      "file": "scripts/124_s_scene_a_dissolve_pulls_the_next_start_back_by_its_duration.py",
+      "group": "scene",
+      "name": "a dissolve pulls the next start back by its duration",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 125,
+      "file": "scripts/125_s_scene_a_dissolve_as_long_as_a_shot_is_rejected.py",
+      "group": "scene",
+      "name": "a dissolve as long as a shot is rejected",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 126,
+      "file": "scripts/126_s_scene_a_dip_whose_half_exceeds_a_shot_is_rejected.py",
+      "group": "scene",
+      "name": "a dip whose half exceeds a shot is rejected",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 127,
+      "file": "scripts/127_s_scene_a_mixed_cut_dip_dissolve_timeline_matches_hand_calculation.py",
+      "group": "scene",
+      "name": "a mixed cut/dip/dissolve timeline matches hand calculation",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 128,
+      "file": "scripts/128_s_scene_cut_mix_is_one_hot_inside_shots_and_empty_after_the_scene.py",
+      "group": "scene",
+      "name": "cut mix is one-hot inside shots and empty after the scene",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 129,
+      "file": "scripts/129_s_scene_dip_mix_reaches_full_dip_colour_at_the_join_midpoint.py",
+      "group": "scene",
+      "name": "dip mix reaches full dip colour at the join midpoint",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 130,
+      "file": "scripts/130_s_scene_dissolve_mix_is_a_50_50_crossfade_at_the_midpoint.py",
+      "group": "scene",
+      "name": "dissolve mix is a 50/50 crossfade at the midpoint",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 131,
+      "file": "scripts/131_s_scene_weights_plus_dip_background_form_a_convex_combination_everywhere.py",
+      "group": "scene",
+      "name": "weights plus dip background form a convex combination everywhere",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 132,
+      "file": "scripts/132_s_scene_default_dip_is_near_black_with_a_warm_bias.py",
+      "group": "scene",
+      "name": "DEFAULT_DIP is near-black with a warm bias",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 133,
+      "file": "scripts/133_s_render_encode_frames_writes_a_decodable_mp4_and_reports_counts.py",
+      "group": "render",
+      "name": "encode_frames writes a decodable MP4 and reports counts",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 134,
+      "file": "scripts/134_s_render_encode_frames_repeat_2_duplicates_every_frame_on_twos.py",
+      "group": "render",
+      "name": "encode_frames repeat=2 duplicates every frame (on twos)",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 135,
+      "file": "scripts/135_s_render_render_shot_returns_measured_stats_for_a_synthetic_stack.py",
+      "group": "render",
+      "name": "render_shot returns measured stats for a synthetic stack",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 136,
+      "file": "scripts/136_s_render_render_shot_twos_halves_unique_fps_and_doubles_written_frames.py",
+      "group": "render",
+      "name": "render_shot twos halves unique fps and doubles written frames",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 137,
+      "file": "scripts/137_s_render_compose_frame_is_deterministic_bounded_and_in_0_1.py",
+      "group": "render",
+      "name": "compose_frame is deterministic, bounded and in 0..1",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 138,
+      "file": "scripts/138_s_render_zero_camera_with_all_effects_off_reproduces_a_single_layer_key.py",
+      "group": "render",
+      "name": "zero camera with all effects off reproduces a single-layer key",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 139,
+      "file": "scripts/139_s_render_heavy_fog_at_zero_camera_pulls_a_far_field_toward_the_fog_colour.py",
+      "group": "render",
+      "name": "heavy fog at zero camera pulls a far field toward the fog colour",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 140,
+      "file": "scripts/140_s_render_render_scene_writes_an_mp4_and_metrics_for_a_two_shot_cut.py",
+      "group": "render",
+      "name": "render_scene writes an MP4 and metrics for a two-shot cut",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 141,
+      "file": "scripts/141_s_render_render_scene_dissolves_overlap_and_shorten_the_timeline.py",
+      "group": "render",
+      "name": "render_scene dissolves overlap and shorten the timeline",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 142,
+      "file": "scripts/142_s_render_render_scene_rejects_shots_with_different_delivery_sizes.py",
+      "group": "render",
+      "name": "render_scene rejects shots with different delivery sizes",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 143,
+      "file": "scripts/143_s_cli_selftest_py_exits_0_and_reports_all_checks_passed.py",
+      "group": "cli",
+      "name": "selftest.py exits 0 and reports all checks passed",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 144,
+      "file": "scripts/144_s_cli_scene_py_help_exposes_the_qc_and_fallback_flags.py",
+      "group": "cli",
+      "name": "scene.py --help exposes the QC and fallback flags",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 145,
+      "file": "scripts/145_s_cli_keys_py_help_and_sheet_py_help_exit_cleanly.py",
+      "group": "cli",
+      "name": "keys.py --help and sheet.py --help exit cleanly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 146,
+      "file": "scripts/146_s_cli_demo_still_py_help_exits_cleanly.py",
+      "group": "cli",
+      "name": "demo_still.py --help exits cleanly",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 147,
+      "file": "scripts/147_s_cli_keys_py_skips_existing_keys_writes_a_manifest_loads_no_model.py",
+      "group": "cli",
+      "name": "keys.py skips existing keys, writes a manifest, loads no model",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 148,
+      "file": "scripts/148_s_cli_keys_py_fails_loudly_when_character_has_no_description.py",
+      "group": "cli",
+      "name": "keys.py fails loudly when {character} has no description",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 149,
+      "file": "scripts/149_s_cli_testcases_py_list_reports_the_full_case_count.py",
+      "group": "cli",
+      "name": "testcases.py --list reports the full case count",
+      "real": false,
+      "kind": "synth"
+    },
+    {
+      "index": 150,
+      "file": "scripts/150_r_real_assets_all_required_onnx_files_are_installed_and_sized.py",
+      "group": "real-assets",
+      "name": "all required ONNX files are installed and sized",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 151,
+      "file": "scripts/151_r_real_assets_runtime_has_directml_and_the_pinned_library_families.py",
+      "group": "real-assets",
+      "name": "runtime has DirectML and the pinned library families",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 152,
+      "file": "scripts/152_r_real_assets_the_four_generated_keys_and_their_manifest_are_present.py",
+      "group": "real-assets",
+      "name": "the four generated keys and their manifest are present",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 153,
+      "file": "scripts/153_r_real_assets_keys_example_json_resolves_to_the_recorded_prompts_and_seeds.py",
+      "group": "real-assets",
+      "name": "keys_example.json resolves to the recorded prompts and seeds",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 154,
+      "file": "scripts/154_r_real_assets_scene_example_json_describes_the_19_5_s_four_shot_scene.py",
+      "group": "real-assets",
+      "name": "scene_example.json describes the 19.5 s four-shot scene",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 155,
+      "file": "scripts/155_r_real_assets_the_random_test_case_key_and_scene_spec_are_intact.py",
+      "group": "real-assets",
+      "name": "the random test case key and scene spec are intact",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 156,
+      "file": "scripts/156_r_real_assets_the_clip_tokenizer_gives_canonical_ids_and_round_trips_text.py",
+      "group": "real-assets",
+      "name": "the CLIP tokenizer gives canonical ids and round-trips text",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 157,
+      "file": "scripts/157_r_real_models_ddim_26_reproduces_the_schedule_used_for_the_keys.py",
+      "group": "real-models",
+      "name": "DDIM(26) reproduces the schedule used for the keys",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 158,
+      "file": "scripts/158_r_real_models_sd15_text_encoder_is_deterministic_and_prompt_sensitive.py",
+      "group": "real-models",
+      "name": "SD15 text encoder is deterministic and prompt-sensitive",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 159,
+      "file": "scripts/159_r_real_models_sd15_rejects_sizes_not_divisible_by_64_before_sampling.py",
+      "group": "real-models",
+      "name": "SD15 rejects sizes not divisible by 64 before sampling",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 160,
+      "file": "scripts/160_r_real_models_sd15_1_step_sampling_is_deterministic_and_seed_sensitive.py",
+      "group": "real-models",
+      "name": "SD15 1-step sampling is deterministic and seed-sensitive",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 161,
+      "file": "scripts/161_r_real_models_sd15_cfg_and_non_cfg_branches_both_produce_valid_images.py",
+      "group": "real-models",
+      "name": "SD15 CFG and non-CFG branches both produce valid images",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 162,
+      "file": "scripts/162_r_real_models_depth_anything_returns_a_bounded_inverse_depth_map.py",
+      "group": "real-models",
+      "name": "Depth Anything returns a bounded inverse-depth map",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 163,
+      "file": "scripts/163_r_real_models_depth_anything_is_deterministic_on_the_same_key.py",
+      "group": "real-models",
+      "name": "Depth Anything is deterministic on the same key",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 164,
+      "file": "scripts/164_r_real_models_real_esrgan_tiled_upscale_has_no_seams_and_matches_the_whole_ima.py",
+      "group": "real-models",
+      "name": "Real-ESRGAN tiled upscale has no seams and matches the whole-image upscale",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 165,
+      "file": "scripts/165_r_real_models_rife_maps_identical_frames_to_themselves.py",
+      "group": "real-models",
+      "name": "RIFE maps identical frames to themselves",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 166,
+      "file": "scripts/166_r_real_models_rife_interpolates_between_two_different_frames.py",
+      "group": "real-models",
+      "name": "RIFE interpolates between two different frames",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 167,
+      "file": "scripts/167_r_real_pipeline_prepare_key_returns_the_plain_key_when_upscaling_is_off.py",
+      "group": "real-pipeline",
+      "name": "prepare_key returns the plain key when upscaling is off",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 168,
+      "file": "scripts/168_r_real_pipeline_prepare_key_keeps_matte_key_plain_while_the_delivery_key_is_enha.py",
+      "group": "real-pipeline",
+      "name": "prepare_key keeps matte_key plain while the delivery key is enhanced",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 169,
+      "file": "scripts/169_r_real_pipeline_isnet_on_the_plain_key_yields_a_clean_15_35_matte.py",
+      "group": "real-pipeline",
+      "name": "ISNet on the plain key yields a clean 15-35 % matte",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 170,
+      "file": "scripts/170_r_real_pipeline_isnet_on_the_sharpened_esrgan_key_leaks_far_more_coverage.py",
+      "group": "real-pipeline",
+      "name": "ISNet on the sharpened ESRGAN key leaks far more coverage",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 171,
+      "file": "scripts/171_r_real_pipeline_segformer_labels_the_delivery_key_with_valid_ade20k_classes.py",
+      "group": "real-pipeline",
+      "name": "SegFormer labels the delivery key with valid ADE20K classes",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 172,
+      "file": "scripts/172_r_real_pipeline_rooftop_shot_build_yields_five_plates_with_the_subject_nearest.py",
+      "group": "real-pipeline",
+      "name": "rooftop Shot.build yields five plates with the subject nearest",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 173,
+      "file": "scripts/173_r_real_pipeline_rooftop_shot_passes_the_qc_gate.py",
+      "group": "real-pipeline",
+      "name": "rooftop Shot passes the QC gate",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 174,
+      "file": "scripts/174_r_real_pipeline_rooftop_with_no_matte_falls_back_to_environment_plates_and_passe.py",
+      "group": "real-pipeline",
+      "name": "rooftop with --no-matte falls back to environment plates and passes QC",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 175,
+      "file": "scripts/175_r_real_pipeline_depth_band_fallback_builds_a_road_shot_and_passes_qc.py",
+      "group": "real-pipeline",
+      "name": "depth-band fallback builds a road shot and passes QC",
+      "real": true,
+      "kind": "real"
+    },
+    {
+      "index": 176,
+      "file": "scripts/176_r_real_pipeline_an_environment_key_with_matte_enabled_has_no_subject_plate_and_p.py",
+      "group": "real-pipeline",
+      "name": "an environment key with matte enabled has no subject plate and passes QC",
+      "real": true,
+      "kind": "real"
+    }
+  ]
+}

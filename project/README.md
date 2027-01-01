@@ -169,7 +169,20 @@ the release gate on this machine.
 | `22_BUDGET.md` | $0 spent; 6 models ~1.6 GB on E:; 149 synthetic cases in ~6 s, 176 with real in ~62 s | all |
 | `23_GLOSSARY.md` | terms for the implemented pipeline (nearness, plate order, backplate, matte, QC metrics, test matrix) | — |
 | `24_BIBLIOGRAPHY.md` | model cards/sources for the 6 installed ONNX models; SegFormer licence still to confirm | `real-assets`, `real-models` |
-| `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed | all |
+| `25_BUILD_LOG.md` | §16: development test matrix, measured results, bugs found and fixed; §17: standing bench moved to `bench/`, recovery and re-runs | all |
+| `bench/README.md` | standalone 176-script bench in the repo: per-script runner, round runner, stored round results (rounds 1, 3–12) | `bench/run_round.py` |
+
+For repeated execution there is a standing bench in the repo:
+`bench/` holds one standalone script per case (`bench/scripts/`, 176 files)
+and `bench/run_round.py`, which runs a full 176-script round (149 synthetic
+pooled, 27 real sequential) and stores per-script JSON, round summary and log
+under `bench/runs/round_NNNN/` plus `bench/history.jsonl` and
+`bench/latest_summary.json`. Interrupted rounds (no `summary.json`) are
+moved to `bench/runs/_incomplete/` on the next start and never counted;
+scratch directories are auto-cleaned; runtime output is git-ignored. Ten
+complete rounds from the first continuous schedule were stored before the
+move from `E:\am\train-test-150` (see `bench/README.md` and
+`25_BUILD_LOG.md` §17).
 
 Workflow rule for future changes: run the synthetic suite before every
 commit (it is the fast gate) and `--real` before claiming a pipeline change

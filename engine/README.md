@@ -229,3 +229,28 @@ Apache-2.0. SegFormer-B0 ADE20K weights come from
 `nvidia/segformer-b0-finetuned-ade-512-512`; its HF licence field is empty, so
 check it before shipping. See `../project/20_LEGAL_ETHICS.md` and
 `../project/24_BIBLIOGRAPHY.md` before shipping anything.
+
+## Standing test bench (`bench/`)
+
+For repeated execution outside a single process, [`../bench/`](../bench/README.md)
+contains one standalone script per test case (`bench/scripts/`, 176 files) and
+a round runner:
+
+```bat
+E:\am\.venv\Scripts\python.exe bench\run_round.py               :: 1 full round: 176 scripts
+E:\am\.venv\Scripts\python.exe bench\run_round.py --rounds 3    :: 3 rounds back to back
+E:\am\.venv\Scripts\python.exe bench\run_round.py --synthetic-only
+E:\am\.venv\Scripts\python.exe bench\make_scripts.py            :: regenerate after matrix changes
+```
+
+Each script imports `bench/harness.py`, resolves exactly one case from the
+`testcases.py` registry, runs it in a fresh scratch directory and writes a
+result JSON; `run_round.py` pools the synthetic scripts (4 workers), runs the
+27 real-model scripts one at a time so DirectML never holds two model sets,
+writes per-round results to `bench/runs/round_NNNN/`, appends to
+`bench/history.jsonl`, and updates `bench/latest_summary.json`. A lock file
+prevents overlapping rounds; on startup the runner cleans `bench/tmp/` and
+quarantines any incomplete round (no `summary.json`) to
+`bench/runs/_incomplete/` so a killed round is never mistaken for a failing
+one. Results and logs are git-ignored; code, scripts and `manifest.json` are
+tracked.

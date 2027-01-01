@@ -1,0 +1,10 @@
+runs/
+tmp/
+__pycache__/
+*.pyc
+round.lock
+STOP
+state.json
+history.jsonl
+latest_summary.json
+*_console.log

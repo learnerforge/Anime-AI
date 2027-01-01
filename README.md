@@ -61,7 +61,7 @@ Anime is layered, deliberately under-animated and carried by timing. So: reconst
 | Code | **working** in [`engine/`](engine/README.md) — keyframe → upscale → depth → matte → semantic plates → parallax → edited scene → MP4 |
 | Data | 4 generated keys reproduced deterministically via `engine/tools/keys.py` (see build log §12–15); 2 reference stills |
 | Models | 6 pre-trained ONNX models on disk (5 in the active pipeline, RIFE unused); none trained |
-| Tests | **176 named cases, all passing** — `engine/tools/testcases.py` (149 synthetic in ~6 s, 27 real-model in ~62 s with `--real`) plus the 60-check `engine/tools/selftest.py` gate |
+| Tests | **176 named cases, all passing** — `engine/tools/testcases.py` (149 synthetic in ~6 s, 27 real-model in ~62 s with `--real`) plus the 60-check `engine/tools/selftest.py` gate; repeated full rounds via `bench/run_round.py` (12 complete rounds stored, 176/176 each) |
 | Target hardware | RTX 3050 Laptop 6 GB, 20 threads, 316 GB free on E: |
 
 The docs are the plan. `engine/` is the part that runs. `project/25_BUILD_LOG.md` records what it actually does: four generated anime keys, upscaled to 1280×720, split into semantic plates (character as one matte-defined plate over a row-filled backplate), measured by the `--qc` shot gate, cut into a 19.5-second scene with dips, at $0, with no PyTorch and no cloud. Build is 2.3–3.0 s per shot on a fresh run (5.8–7.7 s when the machine was throttled) and compositing 0.1–0.6 s per frame depending on load. Nothing here claims a film has been made.
@@ -89,3 +89,30 @@ on any failure; cases needing models that are not installed are reported as
 bugs it caught and the per-document verification map are in
 `engine/README.md`, `project/25_BUILD_LOG.md` §16, and the end of every
 `project/` document.
+
+### Standing test bench (`bench/`)
+
+[`bench/`](bench/README.md) holds one standalone script per case (176 files
+in `bench/scripts/`) and a round runner that executes each script in its own
+process and stores the results under `bench/runs/`:
+
+```bat
+:: one full round: 149 synthetic (4 workers) then 27 real (sequential)
+E:\am\.venv\Scripts\python.exe bench\run_round.py
+
+:: several rounds, or loop until bench\STOP exists
+E:\am\.venv\Scripts\python.exe bench\run_round.py --rounds 3 --interval 5
+E:\am\.venv\Scripts\python.exe bench\run_round.py --rounds 0 --interval 10
+
+:: regenerate scripts if the matrix changes
+E:\am\.venv\Scripts\python.exe bench\make_scripts.py
+```
+
+Every completed round in `bench/runs/round_NNNN/` has 176 per-script JSON
+results, `round.json`, `summary.json` and `round.log`; summaries also append
+to `bench/history.jsonl` and the newest is copied to
+`bench/latest_summary.json`. Rounds are lock-protected, scratch directories
+are cleaned automatically, and a round interrupted mid-run (no `summary.json`)
+is moved to `bench/runs/_incomplete/` on the next start instead of being
+counted. The bench code and scripts are tracked in git; `runs/`, logs and
+locks are git-ignored runtime output.

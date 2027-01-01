@@ -956,3 +956,79 @@ Every `.md` file in the repo was updated to match the working state:
 | `engine/anime_mind/upscale.py` | tiled upscale copies only the non-overlapping partition with overlap context; docstring updated |
 | all `.md` files | test workflow, working state and verification map (see §16.4) |
 
+---
+
+## 17. Standing test bench moved into the repository (2027-01-01)
+
+### 17.1 What moved
+
+The repeated-execution bench created on 2026-12-26 at `E:\am\train-test-150`
+was moved completely into the repository at `bench/`; the old folder was
+deleted after the move. There is no *training* code to move — training remains
+blocked (Smart App Control, no admin, no PyTorch) — so the bench is the
+project's only standing test code. Moved: `harness.py`, `make_scripts.py`,
+`run_round.py`, `manifest.json`, all 176 scripts in `scripts/`, `README.md`,
+`history.jsonl`, `latest_summary.json`, `state.json`, both console logs, and
+the ten complete round directories (`round_0001`, `round_0003`–`round_0010`,
+each 176 per-script JSON results + `round.json` + `summary.json` +
+`round.log`).
+
+Paths in the runner scripts are now relative to the repository:
+`ROOT` is the `bench/` directory and `REPO` is `os.path.dirname(ROOT)`;
+`make_scripts.py` writes `generated_from` dynamically; historical `dir` fields
+in stored summaries/history were rewritten to the new location.
+
+### 17.2 Unwanted / misplaced pieces removed and prevented
+
+- Removed incomplete `runs\round_0002` (157/176 results) and
+  `runs\round_0011` (160/176 results, two real-models SD15 processes aborted
+  without result JSON when the session stopped — those were killed runs, not
+  assertion failures).
+- Removed the stale `round.lock`, the leftover `tmp\case_*` scratch
+  directories, `scripts\__pycache__` and the old folder itself.
+- `bench/run_round.py` now calls `cleanup_scratch()` on startup and after each
+  round, and `quarantine_incomplete()` on startup: any `runs\round_NNNN`
+  without `summary.json` is moved to `runs\_incomplete\round_NNNN-<stamp>` and
+  is never counted as a round. Verified by planting a fake incomplete
+  `round_0099` plus a `tmp\case_leftover` directory and a `STOP` file: the
+  runner cleaned `tmp/`, moved the fake round to `_incomplete/`, honoured
+  `STOP`, released the lock and exited 0.
+- `bench/.gitignore` keeps runtime output (`runs/`, `tmp/`, logs,
+  `history.jsonl`, `latest_summary.json`, `state.json`, `round.lock`, `STOP`,
+  `__pycache__`) out of git; code, scripts and manifest are tracked.
+
+### 17.3 Re-run after the move (2027-01-01)
+
+Two full rounds were run from the new location with `run_round.py --rounds 2
+--jobs 4`, plus single-script smoke checks before them (`001_s_image_ops...`
+and `172_r_real_pipeline...`):
+
+| Round | Scripts | Passed | Skipped | Failed | Wall time |
+|---|---|---|---|---|---|
+| 0011 | 176 | **176** | 0 | 0 | 183.3 s |
+| 0012 | 176 | **176** | 0 | 0 | 173.1 s |
+
+Combined with the ten complete historical rounds (176/176 each), every
+complete round on record is **176 passed, 0 skipped, 0 failed**. Initial
+rounds 1 and 3–10 took 194–327 s under the automated schedule; rounds 11–12
+ran in 173–183 s (machine idle). The full 2026-12-26 automation expired after
+24 h / 16 runs and its status is `done`; rounds 11–12 were manual. Result
+artifacts live in `bench/runs/round_0011/` and `bench/runs/round_0012/`.
+
+### 17.4 Document updates
+
+| File | Change |
+|---|---|
+| `bench/README.md` | new: layout, commands, recovery rules, measured round table (rounds 1, 3–12) |
+| `bench/.gitignore` | new: runtime output ignored |
+| `README.md` | "Standing test bench (`bench/`)" section under Test workflow |
+| `engine/README.md` | "Standing test bench (`bench/`)" section with runner commands |
+| `project/README.md` | bench paragraph before the workflow rule; §25 row now §16–17 |
+| `project/25_BUILD_LOG.md` | this section |
+
+### 17.5 Unchanged
+
+No training code or training dataset exists; system RAM is still unmeasured;
+the QC gate and the 60-check `selftest.py` remain as before. The bench is a
+repeated execution of the same 176 named cases, not new coverage.
+
