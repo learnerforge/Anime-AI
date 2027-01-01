@@ -650,7 +650,7 @@ on freshly generated keys.
    `engine/requirements.txt` (numpy 2.4.6, opencv-python-headless 5.1.0.95,
    onnxruntime-directml 1.24.4, onnx 1.23.2, pillow 13.0.0). Providers report
    `['DmlExecutionProvider', 'CPUExecutionProvider']`.
-2. Re-downloaded the six ONNX models with the commands in §12: depth 47.3 MB,
+2. Re-downloaded the six ONNX model families with the commands in §12: depth 47.3 MB,
    Anything V5 int8 1.28 GB, ISNet 167.9 MB, SegFormer fp16 7.6 MB, Real-ESRGAN
    17.5 MB, RIFE 21.6 MB — **1.60 GB** on disk.
 3. Regenerated the four keys deterministically with the new
@@ -917,7 +917,7 @@ Every `.md` file in the repo was updated to match the working state:
 - `README.md`: status table now lists 176 cases and a Test workflow section.
 - `engine/README.md`: Test section rewritten with the matrix layout, real
   case coverage, measured results and the bugs the matrix caught.
-- `project/README.md`: status table refreshed (6 models on disk, 4 keys +
+- `project/README.md`: status table refreshed (6 model families on disk, 4 keys +
   random case, 176 cases), plus a per-document verification table.
 - `project/01`–`24`: each ends with a **Development test workflow — state at
   2026-12-26** section: what is implemented today versus still plan, which
@@ -1043,7 +1043,7 @@ New single entry point for the complete working pipeline:
 E:\am\.venv\Scripts\python.exe engine\run_all.py
 ```
 
-It checks the seven model files the pipeline loads, checks the four keys in
+It checks the 7 pipeline-checked model files (`run_all.py` prints "7 checked"), checks the four keys in
 `E:\am\work\gen` and skips generation when all are present (or regenerates
 them with `--force-keys`), then runs `engine/scene.py --edit
 engine/examples/scene_example.json --out E:\am\work\scene\scene.mp4 --qc`.

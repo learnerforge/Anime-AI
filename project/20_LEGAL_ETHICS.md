@@ -168,7 +168,7 @@ The project's own thesis is that emotion, restraint and direction are what make 
 
 ## Development test workflow — state at 2026-12-26
 
-**Working state.** The working system installs six pre-trained ONNX models in
+**Working state.** The working system installs six pre-trained ONNX model families in
 `E:\am\models` and generates keyframes with Anything V5. No anime footage has
 been ingested, no training corpus exists, no voice cloning or likeness model
 runs, and no cloud service or third-party API is called. The keys manifest
@@ -188,7 +188,7 @@ empty, **confirm before shipping**.
 
 **What verifies this document.**
 
-- `real-assets`: the required ONNX files exist and are sized (475.1 MB
+- `real-assets`: the 8 required ONNX graphs exist and are sized (475.1 MB
   required; ~1.6 GB on disk with the extra VAE encoder), DirectML is the
   runtime, the four keys and manifest match the sheet, the tokenizer files
   come from the Anything V5 export, and the random case is recorded.

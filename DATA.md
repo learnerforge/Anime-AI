@@ -21,6 +21,12 @@ No training data has been downloaded or ingested.
 
 ## 1. Models — `E:\am\models` (1,597.79 MB on disk)
 
+Three terms are used for the model counts in this document and the other docs:
+
+- **6 model families** on disk: Anything V5 SD1.5, Depth Anything V2, ISNet-anime, SegFormer-B0, Real-ESRGAN and RIFE. Five families are used by the active pipeline; RIFE is unused.
+- **7 pipeline-checked model files**: the files `engine/run_all.py` checks before a run — depth, SD1.5 text encoder, SD1.5 UNet, SD1.5 VAE decoder, ISNet, SegFormer and Real-ESRGAN. The three SD1.5 files belong to one family.
+- **8 required ONNX graphs**: the `.onnx` main graphs the `real-assets` test requires — the 7 pipeline-checked files plus the RIFE graph.
+
 | Role | Source (Hugging Face) | Files (relative to `E:\am\models`) | Size | sha256 | Licence | Code |
 |---|---|---|---|---|---|---|
 | Monocular depth | `onnx-community/depth-anything-v2-small` | `depth-anything-v2-small\onnx\model_fp16.onnx` | 49.64 MB | `2df6223f206b` | Apache-2.0 | `onnx_depth.py` |
@@ -36,7 +42,7 @@ No training data has been downloaded or ingested.
 
 Totals:
 
-- **8 required graph files** (`.onnx` main graphs only): 475.07 MB — this is
+- **8 required ONNX graphs** (`.onnx` main graphs only): 475.07 MB — this is
   the figure the `real-assets` test asserts is `> 450 MB`.
 - **All files on disk** (including the external int8 `.data` weight files, the
   tokenizer, config JSONs and the unused VAE encoder): **1,597.79 MB**.

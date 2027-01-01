@@ -196,16 +196,16 @@ Windows Smart App Control blocks the unsigned DLLs PyTorch needs
 Runtime + DirectML + NumPy/OpenCV. None of T1–T7 (TOON-DEPTH, emotion critic,
 identity embedder, preference head, etc.) exists as code or weights; no
 training dataset has been ingested. What exists is the borrowed pre-trained
-stack (six ONNX files, ~1.6 GB on disk; eight required graphs = 475.1 MB)
+stack (6 model families, ~1.6 GB on disk; 8 required ONNX graphs = 475.1 MB)
 running forward inference, plus deterministic key generation and the 2.5D
 runtime. Every VRAM/wall-clock figure in this document is an estimate, not a
 measurement.
 
 **What verifies this document.**
 
-- `real-assets`: all eight required ONNX graphs are present and sized
+- `real-assets`: all 8 required ONNX graphs are present and sized
   (475.1 MB required), DirectML and CPU providers are available in ORT 1.24.4,
-  and the six pre-trained models load and run via `real-models` /
+  and the six pre-trained model families load and run via `real-models` /
   `real-pipeline`.
 - `real-models`: forward behaviour of the borrowed models only (SD15 text and
   1-step UNet/VAE, Depth Anything, Real-ESRGAN, RIFE), with no gradient or

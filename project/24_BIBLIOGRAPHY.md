@@ -226,7 +226,7 @@ stack are therefore cited for the plan only.
 
 **What verifies this document.**
 
-- `real-assets`: all eight required ONNX graphs are present and sized
+- `real-assets`: all 8 required ONNX graphs are present and sized
   (475.1 MB), runtime providers are DirectML + CPU, the four keys and their
   manifest exist, and the tokenizer files come from the Anything V5 export.
 - `real-models` / `real-pipeline`: each installed model is run and its output
