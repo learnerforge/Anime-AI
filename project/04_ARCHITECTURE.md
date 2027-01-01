@@ -319,3 +319,36 @@ value; a case whose models or keys are missing reports `skip` instead of
 commit gate; `--real` is the gate for pipeline changes on this machine. Full
 details and the bugs the matrix caught are in `engine/README.md` and
 `25_BUILD_LOG.md` §16.
+
+## 4.11 Current runtime module map
+
+The design above describes the target nine-module system. The checked-in engine is a smaller,
+working slice of that design. Its dependency direction is deliberately visible in this map:
+
+```mermaid
+flowchart LR
+    keys["tools/keys.py\nkeyframe inputs"] --> sd15["anime_mind/sd15.py\nSD1.5 key generation"]
+    sd15 --> shot["anime_mind/shot.py\nshot configuration"]
+    shot --> plates["anime_mind/plates.py\nmatte and semantic layers"]
+    plates --> render["anime_mind/render.py\ncomposite and encode"]
+    render --> scene["anime_mind/scene.py\ntimeline and transitions"]
+    scene --> run["run_all.py\nend-to-end command"]
+    depth["onnx_depth.py"] --> plates
+    camera["camera.py"] --> render
+    atmosphere["atmosphere.py"] --> render
+    qc["qc.py"] --> run
+```
+
+| Runtime step | Entry point | Input | Output |
+|---|---|---|---|
+| Key generation | `engine/tools/keys.py` and `anime_mind/sd15.py` | prompt sheet and seeds | keyframe PNGs plus `keys.json` |
+| Shot setup | `anime_mind/shot.py` | keyframe and scene settings | validated shot specification |
+| Layer extraction | `anime_mind/plates.py`, `matte.py`, `semantic.py`, `onnx_depth.py` | a keyframe | ordered RGBA plates and depth maps |
+| Camera and atmosphere | `camera.py`, `parallax.py`, `atmosphere.py` | plates and camera path | composited frames |
+| Rendering | `render.py` | composited frames | encoded shot/video frames |
+| Timeline assembly | `anime_mind/scene.py` | shot outputs and transitions | final scene timeline |
+| Quality gate | `qc.py` from `run_all.py` | rendered shots | pass/fail metrics in `scene_metrics.json` |
+
+The arrows describe data flow, rather than Python imports. A stage should consume the contract
+from the previous stage and write its own artifact so that a failed quality gate can be inspected
+without rerunning the entire pipeline.
