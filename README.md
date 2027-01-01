@@ -18,6 +18,7 @@ A local, emotion-first anime production engine documented in full. Nothing here 
 | Run the complete project with one command | `E:\am\.venv\Scripts\python.exe engine\run_all.py` (see below) |
 | Inspect every model, key, prompt, seed, hash and measurement | [`DATA.md`](DATA.md) |
 | Start building next week | [`project/17_ROADMAP.md`](project/17_ROADMAP.md) + [`project/21_TOOLING.md`](project/21_TOOLING.md) |
+| Contribute a checked change | [`CONTRIBUTING.md`](CONTRIBUTING.md) |
 
 ## Run the complete project
 
