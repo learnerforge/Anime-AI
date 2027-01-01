@@ -1,0 +1,30 @@
+name: Bug report
+description: Report a reproducible problem in the engine or test tools
+title: "[Bug] "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: Start with a synthetic case when possible and remove private data, model files and keys.
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Include the command, the observed result and the expected result.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Reproduction
+      description: Give the smallest command or named test case that reproduces the problem.
+      placeholder: python engine/tools/testcases.py --group camera
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Python version and whether the real model stack is installed.
+    validations:
+      required: true
